@@ -6,7 +6,7 @@ use global_settings::menu::{apply_values, dump, form_fields, ITEMS};
 use global_settings::settings::Settings;
 use serde_json::json;
 
-const SRC: &str = "{\n  hostname = \"box\";\n  gitName = \"Ada\";\n  gitEmail = \"a@b.com\";\n  aiClaude = true;\n  aiCodex = false;\n  aiOllama = true;\n}\n";
+const SRC: &str = "{\n  hostname = \"box\";\n  gitName = \"Ada\";\n  gitEmail = \"a@b.com\";\n  aiOpenChamber = true;\n  aiCodex = false;\n  aiUnslothDesktop = true;\n}\n";
 
 #[test]
 fn dump_has_one_entry_per_item() {
@@ -23,10 +23,10 @@ fn dump_shows_current_values_and_types() {
     assert_eq!(hostname.value, json!("box"));
     assert_eq!(hostname.prompt, Some("Hostname"));
 
-    let ollama = items.iter().find(|i| i.key == "aiOllama").unwrap();
-    assert_eq!(ollama.kind, "checkbox");
-    assert_eq!(ollama.value, json!(true));
-    assert_eq!(ollama.prompt, None);
+    let chamber = items.iter().find(|i| i.key == "aiOpenChamber").unwrap();
+    assert_eq!(chamber.kind, "checkbox");
+    assert_eq!(chamber.value, json!(true));
+    assert_eq!(chamber.prompt, None);
 
     let codex = items.iter().find(|i| i.key == "aiCodex").unwrap();
     assert_eq!(codex.value, json!(false));
@@ -46,16 +46,16 @@ fn dump_serializes_to_the_documented_shape() {
     assert_eq!(hostname["value"], "box");
     assert_eq!(hostname["prompt"], "Hostname");
 
-    let ollama = json
+    let chamber = json
         .as_array()
         .unwrap()
         .iter()
-        .find(|v| v["key"] == "aiOllama")
+        .find(|v| v["key"] == "aiOpenChamber")
         .unwrap();
-    assert_eq!(ollama["type"], "checkbox");
-    assert_eq!(ollama["value"], true);
+    assert_eq!(chamber["type"], "checkbox");
+    assert_eq!(chamber["value"], true);
     // Toggle rows carry no prompt at all.
-    assert!(ollama.get("prompt").is_none(), "{ollama}");
+    assert!(chamber.get("prompt").is_none(), "{chamber}");
 }
 
 #[test]
@@ -208,27 +208,22 @@ fn every_new_key_dumps_its_real_default_when_absent_from_the_store() {
     assert_eq!(value_of("wmFollowMouse"), json!(true));
     assert_eq!(value_of("wmAnimations"), json!(true));
     assert_eq!(value_of("wmLayout"), json!("dwindle"));
-    assert_eq!(
-        value_of("aiOllamaEndpoint"),
-        json!("http://127.0.0.1:11434")
-    );
     assert_eq!(value_of("gitSigningKey"), json!(""));
 }
 
-/// aiClaude/aiCodex/aiOllama predate this task, aiOpencode joins them, but all
-/// four share the same schema-vs-zero-value split: nix/system/defaults.nix
-/// defaults all four to `true`, so a settings.nix from before
-/// the installer wrote them (or one hand-edited to drop a line) must not
-/// silently read as every AI integration disabled.
+/// All four AI toggles share the same schema-vs-zero-value split:
+/// nix/system/defaults.nix defaults each to `true`, so a settings.nix from
+/// before the installer wrote them (or one hand-edited to drop a line) must
+/// not silently read as every AI integration disabled.
 #[test]
 fn ai_toggles_default_to_true_when_absent_matching_defaults_nix() {
     let s = Settings::parse("{\n  hostname = \"box\";\n}\n").unwrap();
     let items = dump(&s);
     let value_of = |key: &str| items.iter().find(|i| i.key == key).unwrap().value.clone();
-    assert_eq!(value_of("aiOllama"), json!(true));
-    assert_eq!(value_of("aiClaude"), json!(true));
+    assert_eq!(value_of("aiOpenChamber"), json!(true));
     assert_eq!(value_of("aiCodex"), json!(true));
     assert_eq!(value_of("aiOpencode"), json!(true));
+    assert_eq!(value_of("aiUnslothDesktop"), json!(true));
 }
 
 #[test]

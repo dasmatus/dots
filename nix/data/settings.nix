@@ -28,8 +28,8 @@
   hostname = "secureblue";
   disks = [ "/dev/nvme0n1" ];
   swapSize = "32G";
-  aiClaude = true;
+  aiOpenChamber = true;
   aiCodex = true;
   aiOpencode = true;
-  aiOllama = true;
+  aiUnslothDesktop = true;
 }

@@ -2,8 +2,8 @@
 //
 // The fixture below is shaped to exercise page/group granularity, not just
 // "some rows matched": "network" hits Hostname (identity/identity-machine)
-// and Ollama (ai/ai-providers) — two rows in two different pages — while
-// leaving Git name (identity/identity-profile) and Claude Code
+// and OpenChamber (ai/ai-providers) — two rows in two different pages — while
+// leaving Git name (identity/identity-profile) and Unsloth Desktop
 // (ai/ai-providers) unmatched. That makes identity-profile a group whose
 // rows all failed sitting right beside identity-machine, a group in the
 // very same page whose row passed — proof that a group hides on its own
@@ -32,18 +32,18 @@ TestCase {
                 description: "Answers to this on the network"
             },
             {
-                id: "aiOllama",
+                id: "aiOpenChamber",
                 pageId: "ai",
                 groupId: "ai-providers",
-                title: "Ollama",
-                description: "Runs models on this network with no cloud involved"
+                title: "OpenChamber",
+                description: "Runs the agent front end on this network with no cloud involved"
             },
             {
-                id: "aiClaude",
+                id: "aiUnslothDesktop",
                 pageId: "ai",
                 groupId: "ai-providers",
-                title: "Claude Code",
-                description: "A cloud coding agent"
+                title: "Unsloth Desktop",
+                description: "A local coding agent"
             }
         ];
     }
@@ -72,12 +72,12 @@ TestCase {
     }
 
     // "network" is the fixture's cross-page needle: Hostname (identity) and
-    // Ollama (ai) both carry it in their description, and neither page's
+    // OpenChamber (ai) both carry it in their description, and neither page's
     // name mentions it.
     function test_query_matches_rows_in_two_different_pages() {
         const result = Search.search(fixtureRows(), "network");
 
-        compare(result.matchedIds.sort(), ["aiOllama", "hostname"].sort());
+        compare(result.matchedIds.sort(), ["aiOpenChamber", "hostname"].sort());
         compare(result.visiblePageIds.sort(), ["ai", "identity"].sort(), "the match must be attributed to both pages that carry it");
         compare(result.empty, false);
     }
@@ -96,9 +96,9 @@ TestCase {
 
     function test_matching_is_case_insensitive_data() {
         return [
-            { tag: "shouty needle", query: "OLLAMA", expectedId: "aiOllama" },
+            { tag: "shouty needle", query: "UNSLOTH", expectedId: "aiUnslothDesktop" },
             { tag: "shouty title", query: "git NAME", expectedId: "gitName" },
-            { tag: "mixed case in description", query: "CoDiNg AgEnT", expectedId: "aiClaude" }
+            { tag: "mixed case in description", query: "CoDiNg AgEnT", expectedId: "aiUnslothDesktop" }
         ];
     }
 

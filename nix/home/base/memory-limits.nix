@@ -4,7 +4,7 @@
 # MemoryMax/MemoryHigh/LimitAS/ulimit/oomd over every *.nix returned nothing,
 # and the only memory-adjacent knobs were vm.swappiness
 # (nix/modules/system/form-factor.nix) and swap sizing (nix/system/disko.nix).
-# One leaking Electron app or a runaway `claude` session could take the whole
+# One leaking Electron app or a runaway agent session could take the whole
 # desktop with it.
 #
 # The shape is throttle-then-kill. MemoryHigh is a soft ceiling: the kernel
@@ -41,11 +41,12 @@
 #
 # ── Why cgroups and not a runtime flag ──────────────────────────────────────
 # NODE_OPTIONS=--max-old-space-size was the obvious first answer and it is a
-# dead end here: the `claude` CLI ships as a ~308 MB Bun-compiled standalone
-# ELF and there is no `node` on either target at all. There is no V8 heap knob
-# to turn from outside the process, so a cgroup limit is the only mechanism
-# that can bound it. It is also the better one for the Electron apps, because
-# it covers renderer and GPU memory that a JS heap cap never sees.
+# dead end here: the agent CLIs ship as standalone binaries (often Bun-compiled
+# ELFs) and there is no `node` on either target at all. There is no V8 heap
+# knob to turn from outside the process, so a cgroup limit is the only
+# mechanism that can bound them. It is also the better one for the Electron
+# apps, because it covers renderer and GPU memory that a JS heap cap never
+# sees.
 #
 # ── Two levers, and why both are needed ─────────────────────────────────────
 # A cgroup limit needs a unit to hang off. Which units exist depends on who
@@ -102,15 +103,10 @@ let
   # killer stay the final backstop.
   #
   # A pool's `max` must be >= the largest per-app `max` inside it, or the pool
-  # binds first and the per-app number is decoration. That is why the claude
-  # pool is 12G against nix/home/ai/claude.nix's 10G per-app ceiling.
+  # binds first and the per-app number is decoration. The harness CLIs run
+  # without a wrapper of their own here; the desktop apps fall under the
+  # electron pool.
   pools = {
-    claude = {
-      high = "8G";
-      max = "12G";
-      swap = "3G";
-      description = "Claude Code CLI sessions";
-    };
     electron = {
       high = "5G";
       max = "6G";
@@ -173,17 +169,11 @@ let
 
   # GNOME-scoped .desktop launches, keyed by desktop-file id. Only the foreign
   # host produces these units; on NixOS the directory is simply never matched
-  # by anything, which costs nothing. Claude Desktop is wrapped as well (see
-  # nix/home/ai/claude-desktop.nix) — this entry is what lets the shim stand
-  # down under GNOME so gnome-shell keeps the scope it uses for app tracking.
-  gnomeApps = {
-    "com.anthropic.Claude" = {
-      pool = "electron";
-      high = "3G";
-      max = "4G";
-      swap = "1G";
-    };
-  };
+  # by anything, which costs nothing. Empty since the last native Electron
+  # holdout went away: the table is kept (rather than the consumers below
+  # deleted) because both the drop-in generator and the policy record walk it
+  # with mapAttrs'/mapAttrsToList, so a future entry needs no wiring at all.
+  gnomeApps = { };
 
   # ── Unit-name escaping ────────────────────────────────────────────────────
   # Flatpak builds its scope name by escaping the app id with its own routine
@@ -350,11 +340,11 @@ let
         # reads, and getName is exactly what flake/home.nix:51 and
         # nix/modules/system/core.nix:34 match their allowUnfreePredicate
         # against. Renaming the package outright — the obvious first shape for
-        # a wrapper — drops both Claude packages off that allowlist, and the
-        # build dies with "refusing to evaluate 'claude-desktop-memory-capped'
-        # because it has an unfree license". A transparency wrapper has no
-        # business changing the identity of what it wraps, so pname and
-        # version are carried through untouched and only the label differs.
+        # a wrapper — drops it off that allowlist, and the build dies with
+        # "refusing to evaluate '<name>-memory-capped' because it has an
+        # unfree license". A transparency wrapper has no business changing the
+        # identity of what it wraps, so pname and version are carried through
+        # untouched and only the label differs.
         name = "${lib.getName pkg}-memory-capped";
         pname = lib.getName pkg;
         version = lib.getVersion pkg;
@@ -365,14 +355,14 @@ let
         # path execve was called with, so $0 inside the shim is the symlink,
         # not its target, and basename recovers the original binary's name.
         #
-        # .desktop files need the same treatment for a different reason:
-        # nix/packages/claude-desktop.nix already substitutes Exec= to point
-        # at its own $out/bin/claude-desktop, so without this the launcher
-        # would walk straight past the shim to the unwrapped binary. A plain
-        # prefix rewrite covers Exec= in [Desktop Entry] and in every
-        # [Desktop Action ...] alike, which is exactly what is wanted — unlike
-        # wrapSandboxed, this wrapper only re-points a path and never has to
-        # prepend a command, so it needs no group-aware pass.
+        # .desktop files need the same treatment for a different reason: a
+        # package that substitutes Exec= to point into its own $out/bin would
+        # otherwise let the launcher walk straight past the shim to the
+        # unwrapped binary. A plain prefix rewrite covers Exec= in
+        # [Desktop Entry] and in every [Desktop Action ...] alike, which is
+        # exactly what is wanted — unlike wrapSandboxed, this wrapper only
+        # re-points a path and never has to prepend a command, so it needs no
+        # group-aware pass.
         postBuild = ''
           for f in "$out"/bin/*; do
             [ -e "$f" ] || continue

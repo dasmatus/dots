@@ -19,14 +19,11 @@
 # system-wide flatpaks.
 #
 # ── The apps that did NOT follow ────────────────────────────────────────────
-# Three because Flathub has no package for them (checked against the Flathub
+# Two because Flathub has no package for them (checked against the Flathub
 # API, not assumed):
 #   - kitty has no Flathub package (io.github.kovidgoyal.kitty is 404). A
 #     terminal emulator in a flatpak sandbox is also the one case where the
 #     sandbox is actively wrong: its whole job is spawning host commands.
-#   - claude-desktop has no Flathub package (com.anthropic.claude is 404).
-#     Upstream ships a .deb only, which is why
-#     nix/packages/claude-desktop.nix repackages it.
 #   - haveno has no Flathub package (exchange.haveno.Haveno is 404). Upstream
 #     ships a signed AppImage, wrapped in nix/home/base/pkgs.nix.
 #
@@ -38,24 +35,26 @@
 #     off deletes nix/home/proton/proton-calendar.nix's entire output. See
 #     nix/home/proton/proton.nix for the full argument.
 #
-# These four stay nixpkgs/AppImage packages. Nothing else in the GUI set does.
+# These three stay nixpkgs/AppImage packages. Nothing else in the GUI set does.
 #
-# ── Why two remotes ─────────────────────────────────────────────────────────
-# secureblue ships `flathub-verified`, a filtered view of Flathub carrying
-# only developer-verified apps, meaning apps published by the software's
-# actual authors rather than by a third party. Most of this list is
-# available there and is pinned to it.
+# ── One remote, unfiltered ───────────────────────────────────────────────────
+# Every ref below resolves from the plain `flathub` remote. secureblue also
+# ships `flathub-verified`, a filtered view carrying only apps whose publisher
+# Flathub has confirmed is upstream, but this profile deliberately does not
+# use it: the filtered view omits apps in the GUI set (mpv, Transmission,
+# BleachBit, Signal, Zed), and maintaining two trust boundaries for one app
+# list buys nothing when the full remote resolves all of them. The verified
+# remote is neither declared here nor named by any package, so the generated
+# `flatpak-managed-install` script never adds or installs from it — on
+# secureblue, where the host already has that remote, this profile leaves it
+# alone (`uninstallUnmanaged` is false) and simply never uses it.
 #
-# Five are not, so they come from the unfiltered `flathub` remote, and that is
-# a deliberate, narrow widening of what this machine will install from: a
-# non-verified ref means Flathub has not confirmed the publisher is upstream.
-# Every entry below carries an explicit `origin`, so which remote an app
-# trusts is a property you can read off the line rather than a lookup order
-# that silently changes when a remote is added. Nothing falls back.
+# Every entry still carries an explicit `origin = "flathub"`, so the install
+# script never has to rely on nix-flatpak's `defaultOrigin` or on a remote
+# lookup order that could change when a remote is added. Nothing falls back.
 {
   lib,
   pkgs,
-  dots,
   ...
 }:
 {
@@ -78,8 +77,8 @@
     # is why this failed silently for as long as it did.
     #
     # It belongs HERE and not in flake/home.nix, even though the foreign host
-    # is the only machine running this today. The 25 refs, both remotes and the
-    # five overrides already live in this shared file, which
+    # is the only machine running this today. The 25 refs, the single remote
+    # and the overrides already live in this shared file, which
     # nix/home/profiles/portable.nix imports on both entry points, and
     # nix/modules/system/users.nix lists this very module in `sharedModules`
     # with the comment "the home-manager module drives the USER flatpak
@@ -99,15 +98,12 @@
     # ~/.local/share/flatpak/exports/share regardless of either switch.
     enable = true;
 
-    # Both remotes are declared so a machine that has neither (any host that is
-    # not secureblue) still resolves every ref below. Re-declaring a remote
-    # that already exists is a no-op, so this does not disturb the
-    # `flathub-verified` remote secureblue set up.
+    # The one remote is declared so a machine that starts with none (any host
+    # that is not secureblue) still resolves every ref below. Re-declaring a
+    # remote that already exists is a no-op, so this does not disturb a
+    # `flathub` remote the host already set up; the verified remote secureblue
+    # ships is not declared here and is never used by the refs below.
     remotes = [
-      {
-        name = "flathub-verified";
-        location = "https://dl.flathub.org/repo/flathub-verified.flatpakrepo";
-      }
       {
         name = "flathub";
         location = "https://dl.flathub.org/repo/flathub.flatpakrepo";
@@ -128,19 +124,19 @@
     };
 
     packages = [
-      # ── Verified publisher (flathub-verified) ──────────────────────────
+      # ── GUI apps, all from the unfiltered flathub remote ────────────────
       # GNOME-adjacent tools
       {
         appId = "ca.desrt.dconf-editor";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "com.mattjakeman.ExtensionManager";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "org.gnome.Firmware";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       # Flatseal, the flatpak permission editor. Dropped by the migration
       # away from flatpaks as "obsolete"; it is not obsolete now that every
@@ -150,7 +146,7 @@
       # adding anything.
       {
         appId = "com.github.tchx84.Flatseal";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
 
       # Browsers. Both were nixpkgs packages with home-manager modules
@@ -158,75 +154,75 @@
       # those files for what survived the move and what could not.
       {
         appId = "com.brave.Browser";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "io.gitlab.librewolf-community";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       # The browser chooser that sits in front of them.
       {
         appId = "re.sonny.Junction";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
 
       # Vault client (GUI half; the `rbw` CLI in
       # nix/home/apps/bitwarden.nix stays native, see there).
       {
         appId = "com.bitwarden.desktop";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
 
       # Apps
       {
         appId = "dev.vencord.Vesktop";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "io.frama.tractor.carburetor";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "md.obsidian.Obsidian";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "org.libreoffice.LibreOffice";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "org.onionshare.OnionShare";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "org.torproject.torbrowser-launcher";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "org.keepassxc.KeePassXC";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "chat.simplex.simplex";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "org.gnome.World.PikaBackup";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "org.prismlauncher.PrismLauncher";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
       {
         appId = "page.tesk.Refine";
-        origin = "flathub-verified";
+        origin = "flathub";
       }
 
-      # ── Unfiltered Flathub (publisher NOT verified) ────────────────────
-      # Each of these 404s on flathub-verified but exists on flathub. They
-      # are listed together rather than sorted in among the rest so the
-      # weaker provenance is visible at a glance instead of buried.
+      # ── The five that used to need the second remote ────────────────────
+      # These were the apps missing from flathub-verified. They are kept
+      # together only to preserve that bit of history; the origin on every
+      # entry below is the same `flathub` as everywhere else in this list.
       {
         appId = "io.mpv.Mpv";
         origin = "flathub";
@@ -247,15 +243,11 @@
         appId = "dev.zed.Zed";
         origin = "flathub";
       }
-    ]
-    # Newelle exists only to front the ollama cloud model, so it follows the
-    # same dots.ai.ollama gate its dconf settings do in
-    # nix/home/base/pkgs.nix. With ollama off there is no backend for it to
-    # talk to.
-    ++ lib.optional dots.ai.ollama {
-      appId = "io.github.qwersyk.Newelle";
-      origin = "flathub-verified";
-    };
+    ];
+
+    # Newelle used to be listed here for the retired ollama cloud model. Its
+    # dconf wiring in pkgs.nix and this package entry went away together;
+    # local models now belong to Unsloth Desktop.
 
     # Portal-level grants that the default manifests do not carry and that
     # this config's use of the app depends on. Anything not listed here keeps
@@ -568,12 +560,6 @@
       "com.mattjakeman.ExtensionManager".Context.shared = [ "network" ];
       # Checks and downloads firmware updates from the LVFS over fwupd.
       "org.gnome.Firmware".Context.shared = [ "network" ];
-    }
-    # Newelle's whole purpose is talking to an LLM backend (ollama, in this
-    # config's case) — it needs the network share the same way its package
-    # entry above is gated on dots.ai.ollama.
-    // lib.optionalAttrs dots.ai.ollama {
-      "io.github.qwersyk.Newelle".Context.shared = [ "network" ];
     };
   };
 }

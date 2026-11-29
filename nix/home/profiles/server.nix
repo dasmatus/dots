@@ -30,11 +30,10 @@
 #
 # Kept, deliberately unchanged: the shell stack (fish/zellij/fastfetch/git +
 # the agenix git identity), nixvim as the editor, starship, the language
-# toolchains (imported from nix/home/base/toolchains.nix), memory-limits (it
-# defines `_module.args.wrapCapped`, which the AI-harness wrappers below
-# consume, and its runtime checks degrade to plain exec on a box with no
-# systemd user manager), and Claude Code + Codex + OpenCode as the CLI AI
-# harnesses.
+# toolchains (imported from nix/home/base/toolchains.nix), memory-limits (its
+# runtime checks degrade to plain exec on a box with no systemd user manager),
+# and Codex + OpenCode as the CLI AI harnesses. The GUI apps are portable-profile
+# only.
 #
 # The git credential helper in shell/git.nix is `libsecret`; on a headless
 # box there is no secret service to ask. Nothing here reaches that code path
@@ -61,11 +60,9 @@
     ./../secrets/identity.nix
     ./../apps/nixvim.nix
     ./../base/toolchains.nix
-    # Supplies `_module.args.wrapCapped` for the AI modules below. Its own
-    # drop-ins/slices are desktop-shaped but inert here; see the file's
+    # Its drop-ins/slices are desktop-shaped but inert here; see the file's
     # wrapper for the on-box check that decides rather than assume.
     ./../base/memory-limits.nix
-    ./../ai/claude.nix
     ./../ai/codex.nix
     ./../ai/opencode.nix
     ./../ai/openhop.nix

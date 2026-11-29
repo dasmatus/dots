@@ -48,7 +48,6 @@ let
     config.allowUnfreePredicate =
       pkg:
       builtins.elem (lib.getName pkg) [
-        "claude-code"
         "presence.nvim"
         "obsidian"
       ];
@@ -69,10 +68,10 @@ let
     username = settings.username;
     hostname = settings.hostname;
     ai = {
-      claude = settings.aiClaude;
+      openchamber = settings.aiOpenChamber;
       codex = settings.aiCodex;
       opencode = settings.aiOpencode;
-      ollama = settings.aiOllama;
+      unslothDesktop = settings.aiUnslothDesktop;
     };
     desktop = {
       environment = settings.desktop;
@@ -89,107 +88,107 @@ let
   mkConfiguration =
     profileModule:
     inputs.home-manager.lib.homeManagerConfiguration {
-    inherit pkgs;
+      inherit pkgs;
 
-    extraSpecialArgs = {
-      inherit inputs settings dots;
-      # The same in-flake packages nix/modules/system/users.nix threads into the
-      # NixOS home-manager instance, under the camelCase names the home modules
-      # destructure. Taken from `self.packages` rather than re-derived, so the
-      # standalone build and the NixOS build share one definition — and one
-      # store path — per package. (aipage is the exception: `self.packages`
-      # exposes it as aipage-firefox/aipage-chrome, but those are the very same
-      # derivations as aipagePackages.firefox/.chrome, which is what
-      # flake/packages.nix builds them from.)
-      settingsMenu = self.packages.${system}.settings;
-      betterbird = self.packages.${system}.betterbird;
-      aipageFirefox = aipagePackages.firefox;
-      aipageChrome = aipagePackages.chrome;
-    };
+      extraSpecialArgs = {
+        inherit inputs settings dots;
+        # The same in-flake packages nix/modules/system/users.nix threads into the
+        # NixOS home-manager instance, under the camelCase names the home modules
+        # destructure. Taken from `self.packages` rather than re-derived, so the
+        # standalone build and the NixOS build share one definition — and one
+        # store path — per package. (aipage is the exception: `self.packages`
+        # exposes it as aipage-firefox/aipage-chrome, but those are the very same
+        # derivations as aipagePackages.firefox/.chrome, which is what
+        # flake/packages.nix builds them from.)
+        settingsMenu = self.packages.${system}.settings;
+        betterbird = self.packages.${system}.betterbird;
+        aipageFirefox = aipagePackages.firefox;
+        aipageChrome = aipagePackages.chrome;
+      };
 
-    modules = [
-      # agenix's home-manager module — declares `age.secrets` and the
-      # activation step that decrypts them. Required by
-      # nix/home/secrets/identity.nix, which every profile built here imports
-      # and which is what supplies the git identity this repo no longer
-      # commits.
-      inputs.agenix.homeManagerModules.default
-      # nixvim's home-manager module — declares `programs.nixvim`, which
-      # nix/home/apps/nixvim.nix (imported by the portable and server
-      # profiles) assigns to.
-      # This and agenix above are exactly the pair
-      # nix/modules/system/users.nix passes as `sharedModules` on the NixOS
-      # side; the two lists must stay in step, because a module missing here
-      # does not fail as "module missing" — it fails as "the option
-      # `programs.nixvim' does not exist", pointing at the innocent consumer
-      # rather than at this list.
-      inputs.nixvim.homeModules.nixvim
-      # nix-flatpak's home-manager module — declares `services.flatpak`, which
-      # nix/home/base/flatpaks.nix assigns to. Same both-entry-points rule as
-      # the two above: it is listed in nix/modules/system/users.nix's
-      # sharedModules as well, and a profile that imports flatpaks.nix without
-      # it fails as "the option `services.flatpak' does not exist".
-      inputs.nix-flatpak.homeManagerModules.nix-flatpak
-      profileModule
-      ../nix/home/foreign/nix-on-path.nix
-      # A function module rather than a line in the attrset below, because it
-      # has to read `config`: git's package here is
-      # `pkgs.git.override { withLibsecret = true; }`
-      # (nix/home/shell/git.nix), and plain `pkgs.git` is a DIFFERENT
-      # derivation without the credential helper this carve-out exists to
-      # deliver. Naming the option is the only way to get the right one.
-      (
-        { config, ... }:
+      modules = [
+        # agenix's home-manager module — declares `age.secrets` and the
+        # activation step that decrypts them. Required by
+        # nix/home/secrets/identity.nix, which every profile built here imports
+        # and which is what supplies the git identity this repo no longer
+        # commits.
+        inputs.agenix.homeManagerModules.default
+        # nixvim's home-manager module — declares `programs.nixvim`, which
+        # nix/home/apps/nixvim.nix (imported by the portable and server
+        # profiles) assigns to.
+        # This and agenix above are exactly the pair
+        # nix/modules/system/users.nix passes as `sharedModules` on the NixOS
+        # side; the two lists must stay in step, because a module missing here
+        # does not fail as "module missing" — it fails as "the option
+        # `programs.nixvim' does not exist", pointing at the innocent consumer
+        # rather than at this list.
+        inputs.nixvim.homeModules.nixvim
+        # nix-flatpak's home-manager module — declares `services.flatpak`, which
+        # nix/home/base/flatpaks.nix assigns to. Same both-entry-points rule as
+        # the two above: it is listed in nix/modules/system/users.nix's
+        # sharedModules as well, and a profile that imports flatpaks.nix without
+        # it fails as "the option `services.flatpak' does not exist".
+        inputs.nix-flatpak.homeManagerModules.nix-flatpak
+        profileModule
+        ../nix/home/foreign/nix-on-path.nix
+        # A function module rather than a line in the attrset below, because it
+        # has to read `config`: git's package here is
+        # `pkgs.git.override { withLibsecret = true; }`
+        # (nix/home/shell/git.nix), and plain `pkgs.git` is a DIFFERENT
+        # derivation without the credential helper this carve-out exists to
+        # deliver. Naming the option is the only way to get the right one.
+        (
+          { config, ... }:
+          {
+            # genericLinux above fixes XDG_DATA_DIRS so the host's shell SEES
+            # the profile's desktop entries and icons. It does nothing about
+            # PATH, and on secureblue ~/.nix-profile/bin is on no session PATH,
+            # so GLib discards every .desktop entry whose Exec or TryExec is a
+            # bare name it cannot resolve: installed, listed, and still absent
+            # from the app grid. See nix/home/foreign/nix-on-path.nix.
+            #
+            # Foreign-host-only, which is why it is imported here and not from
+            # portable.nix: on NixOS /usr/bin is empty and ~/.local/bin is on no
+            # PATH, so the same farm would shadow the system profile.
+            targets.foreignHost.localBin = {
+              enable = true;
+              nixWinsPackages = [ config.programs.git.package ];
+            };
+          }
+        )
         {
-          # genericLinux above fixes XDG_DATA_DIRS so the host's shell SEES
-          # the profile's desktop entries and icons. It does nothing about
-          # PATH, and on secureblue ~/.nix-profile/bin is on no session PATH,
-          # so GLib discards every .desktop entry whose Exec or TryExec is a
-          # bare name it cannot resolve: installed, listed, and still absent
-          # from the app grid. See nix/home/foreign/nix-on-path.nix.
+          home.username = settings.username;
+          home.homeDirectory = "/home/${settings.username}";
+          # home.stateVersion is deliberately NOT set here — it belongs to
+          # nix/home/profiles/{portable,server}.nix, so every build inherits one
+          # value. `types.enum` merges equal definitions without complaint, so a
+          # duplicate here would evaluate fine today and then silently diverge
+          # the day one of the three is bumped. stateVersion selects module
+          # DEFAULTS (gtk4 theme inheritance among them), so divergence means
+          # the same profile behaving differently on the two hosts.
+
+          # Everything below is what a NixOS host provides for free and a
+          # foreign distribution does not.
           #
-          # Foreign-host-only, which is why it is imported here and not from
-          # portable.nix: on NixOS /usr/bin is empty and ~/.local/bin is on no
-          # PATH, so the same farm would shadow the system profile.
-          targets.foreignHost.localBin = {
-            enable = true;
-            nixWinsPackages = [ config.programs.git.package ];
-          };
+          # genericLinux teaches the profile that it is a guest: it prepends the
+          # home profile to XDG_DATA_DIRS (so .desktop entries and icons
+          # installed here are seen by a host-provided GNOME/KDE session rather
+          # than silently ignored), and wraps the session so nix-installed
+          # binaries find the host's locale archive instead of aborting on a
+          # missing locale. Setting it on NixOS would be wrong — hence its
+          # absence from the shared portable profile — which is exactly the kind
+          # of host-specific fact this file exists to carry.
+          targets.genericLinux.enable = true;
+
+          # On NixOS, nix/modules/system/core.nix installs fonts system-wide via
+          # `fonts.packages`. A standalone profile has no such hook, so
+          # fontconfig has to be told to look inside the home profile or every
+          # Nerd Font glyph this config's terminal, editor and shell prompt
+          # assume falls back to tofu.
+          fonts.fontconfig.enable = true;
         }
-      )
-      {
-        home.username = settings.username;
-        home.homeDirectory = "/home/${settings.username}";
-        # home.stateVersion is deliberately NOT set here — it belongs to
-        # nix/home/profiles/{portable,server}.nix, so every build inherits one
-        # value. `types.enum` merges equal definitions without complaint, so a
-        # duplicate here would evaluate fine today and then silently diverge
-        # the day one of the three is bumped. stateVersion selects module
-        # DEFAULTS (gtk4 theme inheritance among them), so divergence means
-        # the same profile behaving differently on the two hosts.
-
-        # Everything below is what a NixOS host provides for free and a
-        # foreign distribution does not.
-        #
-        # genericLinux teaches the profile that it is a guest: it prepends the
-        # home profile to XDG_DATA_DIRS (so .desktop entries and icons
-        # installed here are seen by a host-provided GNOME/KDE session rather
-        # than silently ignored), and wraps the session so nix-installed
-        # binaries find the host's locale archive instead of aborting on a
-        # missing locale. Setting it on NixOS would be wrong — hence its
-        # absence from the shared portable profile — which is exactly the kind
-        # of host-specific fact this file exists to carry.
-        targets.genericLinux.enable = true;
-
-        # On NixOS, nix/modules/system/core.nix installs fonts system-wide via
-        # `fonts.packages`. A standalone profile has no such hook, so
-        # fontconfig has to be told to look inside the home profile or every
-        # Nerd Font glyph this config's terminal, editor and shell prompt
-        # assume falls back to tofu.
-        fonts.fontconfig.enable = true;
-      }
-    ];
-  };
+      ];
+    };
 
   # The portable configuration — the same single build flake/home.nix has
   # always exposed, under two names that are ALIASES, not a second build:

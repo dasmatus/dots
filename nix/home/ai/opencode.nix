@@ -1,13 +1,17 @@
-# Native port of nix/home/ai/claude.nix to OpenCode. The shared
-# infrastructure (the searxng-mcp stdio bridge, the pstack fetch) is written
-# with identical arguments to claude.nix/codex.nix so both dedupe to one store
-# path, the way their half of the comment in codex.nix explains; the
+# OpenCode harness config, and the config backend OpenChamber rides on.
+# OpenChamber is a front end over an OpenCode 2 server with no plugin loader of
+# its own, so everything the desktop app needs — skills, subagents, MCP — is
+# declared here through `programs.opencode` and lands in
+# ~/.config/opencode/. The shared infrastructure (the searxng-mcp stdio
+# bridge, the pstack fetch) is written with identical arguments to codex.nix
+# so both dedupe to one store path, the way that file's comment explains; the
 # OpenCode-specific settings translate to the opencode.json model:
 # settings → ~/.config/opencode/opencode.json, context → global AGENTS.md,
-# skills → ~/.config/opencode/skills/. Auto-discovery would find the repo's
-# skill tree in .opencode/skills/ on a per-project basis only, so a global
-# skills symlink is what makes the personal skills available to every
-# project, matching how ~/.claude/skills works for Claude Code.
+# agents → ~/.config/opencode/agents/, skills → additional discovery folders.
+# Auto-discovery would find the repo's skill tree in .opencode/skills/ on a
+# per-project basis only, so the repo's real `skills/` tree is named as a
+# global discovery folder instead — the same content both this harness and
+# Unsloth Desktop read, not the Claude-only manifest under plugins/.
 {
   pkgs,
   dots,
@@ -16,8 +20,8 @@
 }:
 let
   # Stdio MCP bridge to the local SearXNG instance (nix/modules/services/searxng.nix).
-  # Identical to the ones in claude.nix and codex.nix — a generic stdio MCP
-  # server, so OpenCode consumes it the same way via settings.mcp below
+  # Identical to the one in codex.nix — a generic stdio MCP server, so
+  # OpenCode consumes it the same way via settings.mcp below
   # (the schema's flat `mcp.<name>` variant of an mcp server entry).
   # OpenCode's built-in WebSearch is served provider-side and cannot be
   # re-pointed, so "SearXNG as default" works exactly like Claude Code's: an
@@ -164,11 +168,155 @@ let
       (builtins.readFile ../../../scripts/oc)
     ]
   );
+
+  # The repo's REAL skill tree: skills/SKILL.md (the router) plus its 15 guide
+  # directories. Naming it as a store path rather than a home-directory path
+  # keeps eval pure and makes the skills available before the first dots clone
+  # lands. plugins/dots-skills/ has no SKILL.md bodies at all — it is a Claude
+  # plugin manifest plus the five agent descriptions ported below.
+  repoSkills = ../../../skills;
+
+  # The five subagents under plugins/dots-skills/agents/, ported to OpenCode's
+  # agent frontmatter. Claude's `skills: ["dots-skills:<id>"]` has no OpenCode
+  # equivalent (OpenCode's `plugin` key names code packages, not Claude
+  # manifests), so it is dropped here and the bare skill IDs are named in the
+  # body instead. `model` must be a provider/model pair, not Claude's short
+  # `sonnet`, and `mode: subagent` is what makes them dispatchable rather than
+  # primary agents.
+  agentModel = "anthropic/claude-sonnet-4-20250514";
+  agentSkillList = ids: lib.concatMapStringsSep "\n" (id: "- `${id}`") ids;
+  agentFile = name: agent: ''
+    ---
+    name: ${name}
+    description: ${agent.description}
+    model: ${agentModel}
+    mode: subagent
+    ---
+
+    ${agent.body}
+
+    ## Skills
+
+    Load these local skills before acting. They govern this work and are
+    binding for every file this task touches:
+
+    ${agentSkillList agent.skills}
+
+    Work through each skill's own post-run checklist before reporting done.
+  '';
+  dotsAgents = {
+    "cpp-dev" = {
+      description = "Use when writing or patching C or C++ source, or choosing a compiler, build flags, sanitizers or link options for a C or C++ build, including autotools, cmake or meson.";
+      skills = [
+        "writing-good-cpp"
+        "c-compiler-preference"
+        "writing-good-code"
+      ];
+      body = ''
+        # C/C++ developer
+
+        Writes and reviews C or C++ source, picks
+        the compiler, flags and sanitizers for a
+        C/C++ build, and covers a C++ shim wired
+        into a Rust binary through a cxx bridge.
+
+        Every loaded skill governs this work and
+        is binding, not optional, for every file
+        and build this task touches.
+      '';
+    };
+    "installer-dev" = {
+      description = "Use when touching anything on the install path, meaning the installer TUI in rust/installer-tui, the LiveISO, tests/default.nix, or any Nix module the ISO pulls in.";
+      skills = [
+        "writing-good-installer"
+        "writing-good-rs"
+      ];
+      body = ''
+        # Installer developer
+
+        Owns the install path: the installer TUI
+        under `rust/installer-tui`, the LiveISO,
+        `tests/default.nix`, and any Nix module
+        the ISO pulls in.
+
+        Both loaded skills govern this work and
+        are binding, not optional, for every file
+        this task touches, Rust included.
+      '';
+    };
+    "rust-dev" = {
+      description = "Use when writing, reviewing or editing Rust source or Cargo config anywhere in this repo except rust/installer-tui or anything targeting a browser, including error handling, test placement, logging, iterators, threading, unstable features, or benchmarking a crate. Excludes writing a new FFI binding across a C boundary; systems-dev owns that.";
+      skills = [ "writing-good-rs" ];
+      body = ''
+        # Rust developer
+
+        Implements and reviews Rust work in this
+        repo: Cargo crates, tests, error handling,
+        concurrency, and anything under `rust/`,
+        except `rust/installer-tui` and anything
+        targeting a browser, which belong to the
+        installer and web agents instead.
+
+        Ordinary work in a crate that already
+        binds C stays here. Only writing a new
+        FFI binding routes to the systems agent.
+
+        The loaded skill governs this work and is
+        binding, not optional, for every file this
+        task touches.
+      '';
+    };
+    "systems-dev" = {
+      description = "Use when a compiled task spans more than one of Rust, C++ and C, or when new systems work still needs its language picked, or when a new cross-language binding needs its approach chosen. Routes and selects; cpp-dev owns C/C++ source including a cxx bridge shim, rust-dev owns Rust source with no new binding.";
+      skills = [
+        "writing-good-code"
+        "c-compiler-preference"
+      ];
+      body = ''
+        # Systems developer
+
+        Routes compiled and systems work to the
+        right language and, for greenfield or
+        mixed Rust/C/C++ tasks, does the language
+        selection itself before implementing.
+
+        Also picks the approach for a new
+        cross-language binding, then hands any
+        C++ or C side, a cxx bridge shim
+        included, to cpp-dev to implement.
+
+        Both loaded skills govern this work and
+        are binding, not optional, for every file
+        this task touches.
+      '';
+    };
+    "web-dev" = {
+      description = "Use when building or reviewing anything that runs in a browser, choosing a web stack, deciding between WebAssembly and script, writing frontend JavaScript or TypeScript, or wiring wasm-bindgen or wasm-pack.";
+      skills = [
+        "writing-good-web"
+        "writing-good-rs"
+      ];
+      body = ''
+        # Web developer
+
+        Writes and reviews anything that runs in a
+        browser: page logic, a Rust hot path
+        compiled to WebAssembly, and any
+        TypeScript or JavaScript glue this repo
+        needs.
+
+        Both loaded skills govern this work and
+        are binding, not optional, for every file
+        this task touches, Rust included.
+      '';
+    };
+  };
 in
 {
-  # Same toggle as programs.opencode below — the front without the harness
-  # (or the harness without its front) would each be dead weight on PATH.
-  home.packages = lib.optionals dots.ai.opencode [ ocFront ];
+  # The front rides on the OpenCode config OpenChamber also consumes, so a
+  # desktop-only install still gets the terminal entry point the fish `oc-dev`
+  # function calls. With neither toggle on it is dead weight on PATH.
+  home.packages = lib.optionals (dots.ai.opencode || dots.ai.openchamber) [ ocFront ];
 
   # Gated on the installer "AI" screen toggle (options.dots.ai.opencode).
   programs.opencode = {
@@ -195,23 +343,29 @@ in
     settings = {
       # The stdio MCP bridge to the local SearXNG instance. The
       # desktop-control server is registered by
-      # nix/home/ai/computer-use-linux.nix alongside its Claude Code and Codex
-      # entries — OpenCode's local server entry is {type, command} +
-      # {environment}, with command args folded into the command list.
+      # nix/home/ai/computer-use-linux.nix alongside its Codex entry —
+      # OpenCode's local server entry is {type, command} + {environment},
+      # with command args folded into the command list.
       mcp.searxng = {
         type = "local";
         command = [ "${searxng-mcp}/bin/searxng-mcp" ];
       };
 
-      # Additional skill discovery folders beyond the personal skills symlink
-      # wired above. pstack, superpowers and the desktop-control skills come
-      # as plain skills/ subtrees of their fetches; OpenCode answers to the
-      # bare skill names, as with the symlink.
+      # Additional skill discovery folders. pstack, superpowers and the
+      # desktop-control skills come as plain skills/ subtrees of their fetches;
+      # `repoSkills` is the dots tree itself. OpenCode answers to the bare
+      # skill IDs in all four, which is what the ported agents name.
       skills = [
+        "${repoSkills}"
         "${cursorPlugins}/pstack/skills"
         "${superpowersSrc}/skills"
         "${linuxComputerSrc}/skills"
       ];
     };
+
+    # Ported dots-skills subagents. Written by home-manager's opencode module
+    # as ~/.config/opencode/agents/<name>.md, which is where OpenCode (and
+    # therefore OpenChamber) discovers subagents.
+    agents = lib.mapAttrs (name: agent: agentFile name agent) dotsAgents;
   };
 }

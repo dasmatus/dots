@@ -57,11 +57,12 @@ let
   # than an eval-only check.
   limineHomeTest = import ./limine-home.nix { inherit pkgs lib; };
 
-  # flatpak / flatpak-overrides — Phase E's own verification gate (the
-  # global Flatpak deny, a per-app grant re-opening it, and AppArmor
-  # enforcement on the two native holdouts). Two checks at two different
-  # cost tiers; see tests/flatpak.nix's own header for why the split and for
-  # what each one does and does not prove.
+  # flatpak / flatpak-overrides / flatpak-remotes — Phase E's own verification
+  # gate (the global Flatpak deny, a per-app grant re-opening it, AppArmor
+  # enforcement on the two native holdouts, and every managed ref resolving
+  # from unfiltered flathub). Three checks at three different cost tiers; see
+  # tests/flatpak.nix's own header for why the split and for what each one
+  # does and does not prove.
   flatpakTests = import ./flatpak.nix {
     inherit
       pkgs

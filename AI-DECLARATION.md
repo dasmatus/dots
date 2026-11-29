@@ -23,12 +23,13 @@ This format is based on [AI-DECLARATION.md](https://ai-declaration.md/en/0.1.2).
 ## Notes
 
 An agent writes most of what lands here, working a whole task at a time and
-stopping at the points that need a human decision. `nix/home/ai/claude.nix`
-configures it. Permissions default to auto over an enumerated allowlist, which
-is not the same as a narrow one: `Bash(git *)` and `Bash(python3 *)` cover a lot
-of ground with no prompt. Auto mode skips the per-command confirmation, not the
-questions that change what gets built. Five of the six stages sit at that level.
-Deployment sits below it.
+stopping at the points that need a human decision. OpenChamber and the
+OpenCode CLI are configured in `nix/home/ai/opencode.nix`; the Codex CLI has
+its own allow-list in `nix/home/ai/codex.nix`. Permissions default to auto over
+an enumerated allowlist, which is not the same as a narrow one: `git *` and
+`python3 *` cover a lot of ground with no prompt. Auto mode skips the
+per-command confirmation, not the questions that change what gets built. Five
+of the six stages sit at that level. Deployment sits below it.
 
 - **Implementation and testing are `copilot`.** An agent wrote the ratatui
   installer under `rust/installer-tui/`, the Quickshell session in

@@ -15,8 +15,9 @@
 #   - enkia.tokyo-night  → `tokyo-night` Zed extension + theme "Tokyo Night"
 #                          (the plain variant == Neovim tokyonight "night")
 #   - vscode-neovim      → Zed's BUILT-IN `vim_mode` (no extension)
-#   - continue.continue  → Zed's NATIVE Agent panel (Anthropic + ollama); no
-#                          Continue extension, since native covers it
+#   - continue.continue  → Zed's NATIVE Agent panel; no Continue extension,
+#                          since native covers it. Local models moved to
+#                          Unsloth Desktop, so no ollama block is configured.
 #   - fill-labs.dependi  → `deps-language-server` Zed extension (Cargo.toml
 #                          version inlays + outdated/yanked diagnostics)
 #   - rust-analyzer      → Zed built-in LSP (not an extension)
@@ -30,7 +31,6 @@
   config,
   pkgs,
   lib,
-  dots,
   ...
 }:
 {
@@ -77,12 +77,10 @@
 
     # Written to ~/.config/zed/settings.json (jq-merged with manual edits by
     # default via mutableUserSettings=true, so in-app setting tweaks survive a
-    # rebuild, and static Nix values win on conflict). The `// lib.optionalAttrs`
-    # tail (not `lib.mkIf` inside the literal) gates the ollama block: mkIf is a
-    # definition-level merge marker the module system only unwraps at a
-    # definition's top value, so nesting it inside this freeform JSON attrset
-    # would serialize as {_type,condition,content} garbage. optionalAttrs is a
-    # plain function, so the key is cleanly absent when dots.ai.ollama is off.
+    # rebuild, and static Nix values win on conflict). The former
+    # `// lib.optionalAttrs` tail that wired ollama's api_url is gone with the
+    # service; mkIf cannot be nested in this freeform JSON attrset anyway (it
+    # would serialize as {_type,condition,content}).
     userSettings = {
       # --- Neovim parity: theme, icons, font, vim mode ---
       # Tokyo Night plain variant == Neovim tokyonight style "night". Object
@@ -329,17 +327,6 @@
         };
       };
 
-    }
-    // lib.optionalAttrs dots.ai.ollama {
-      # Native Agent panel (replaces VSCodium's Continue extension).
-      # Anthropic Claude is built-in, and the API key is read from
-      # ANTHROPIC_API_KEY or set via the UI (stored in the system keychain,
-      # never in settings.json), so no static config is needed for it.
-      # Ollama (local) only needs an api_url and is gated on the same
-      # dots.ai.ollama toggle the rest of the repo uses (e.g. Newelle in
-      # pkgs.nix), and with ollama off there's no backend, so the whole
-      # language_models key is absent rather than left empty.
-      language_models.ollama.api_url = "http://localhost:11434";
     };
   };
 

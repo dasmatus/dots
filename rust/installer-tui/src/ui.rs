@@ -239,11 +239,11 @@ fn confirm_view(app: &App, tokens: &TokenSet) -> View {
         ),
         span_line(
             format!(
-                "    ai        claude {} · codex {} · opencode {} · ollama {}",
-                on_off(app.config.ai_claude),
+                "    ai        chamber {} · codex {} · opencode {} · unsloth {}",
+                on_off(app.config.ai_openchamber),
                 on_off(app.config.ai_codex),
                 on_off(app.config.ai_opencode),
-                on_off(app.config.ai_ollama),
+                on_off(app.config.ai_unsloth_desktop),
             ),
             Ink::new(),
         ),
@@ -402,25 +402,26 @@ fn disk_select_view(app: &App, tokens: &TokenSet) -> View {
     block_view(" target disks ", lines, tokens)
 }
 
-/// The `Ai` screen: a four-row toggle list (Claude Code, Codex CLI, OpenCode,
-/// Ollama) with ASCII `[x]`/`[ ]` markers and a `▶`/` ` cursor — same
+/// The `Ai` screen: a four-row toggle list (OpenChamber, Codex CLI, OpenCode,
+/// Unsloth Desktop) with ASCII `[x]`/`[ ]` markers and a `▶`/` ` cursor — same
 /// tty1-safe style as `disk_select_view`. The toggles map 1:1 to
-/// `config.ai_claude` / `ai_codex` / `ai_opencode` / `ai_ollama`, rendered
-/// into settings.nix as aiClaude/aiCodex/aiOpencode/aiOllama and bridged to
-/// options.dots.ai.* (nix/modules/dots.nix) which gate
-/// nix/home/{claude,codex,opencode}.nix + the ollama service.
+/// `config.ai_openchamber` / `ai_codex` / `ai_opencode` /
+/// `ai_unsloth_desktop`, rendered into settings.nix as
+/// aiOpenChamber/aiCodex/aiOpencode/aiUnslothDesktop and bridged to
+/// options.dots.ai.* (nix/modules/dots.nix), which gate the two GUI apps and
+/// the two CLIs.
 fn ai_view(app: &App, tokens: &TokenSet) -> View {
     let opts: [(&str, bool); crate::app::AI_OPTIONS] = [
-        ("Claude Code", app.config.ai_claude),
+        ("OpenChamber", app.config.ai_openchamber),
         ("Codex CLI", app.config.ai_codex),
         ("OpenCode", app.config.ai_opencode),
-        ("Ollama", app.config.ai_ollama),
+        ("Unsloth Desktop", app.config.ai_unsloth_desktop),
     ];
     let mut lines = vec![
         blank(),
         span_line("  Select AI tooling to enable:", Ink::new()),
         span_line(
-            "  (written to settings.nix as aiClaude/aiCodex/aiOpencode/aiOllama)",
+            "  (written to settings.nix as aiOpenChamber/aiCodex/aiOpencode/aiUnslothDesktop)",
             Ink::new().fg(palette::DIM),
         ),
         blank(),

@@ -262,10 +262,16 @@ fn ai_screen_renders_four_toggles_with_defaults_on() {
     let mut app = App::new(vec![], Some("/dev/nvme0n1".into()));
     app.screen = Screen::Ai;
     let out = render_to_string(&app, 80, 24);
-    assert!(out.contains("Claude Code"), "missing claude label: {out}");
+    assert!(
+        out.contains("OpenChamber"),
+        "missing OpenChamber label: {out}"
+    );
     assert!(out.contains("Codex CLI"), "missing codex label: {out}");
     assert!(out.contains("OpenCode"), "missing opencode label: {out}");
-    assert!(out.contains("Ollama"), "missing ollama label: {out}");
+    assert!(
+        out.contains("Unsloth Desktop"),
+        "missing Unsloth Desktop label: {out}"
+    );
     // All four default to on → four [x] markers.
     assert_eq!(out.matches("[x]").count(), 4, "defaults not on: {out}");
     assert!(out.contains("Space toggle"), "missing hint: {out}");
@@ -286,15 +292,15 @@ fn ai_screen_reflects_toggled_state() {
 fn confirm_screen_lists_ai_toggles() {
     let mut app = App::new(vec![], Some("/dev/nvme0n1".into()));
     app.screen = Screen::Confirm;
-    app.config.ai_claude = true;
+    app.config.ai_openchamber = true;
     app.config.ai_codex = false;
     app.config.ai_opencode = true;
-    app.config.ai_ollama = true;
+    app.config.ai_unsloth_desktop = true;
     let out = render_to_string(&app, 80, 24);
-    assert!(out.contains("claude on"), "missing claude on: {out}");
+    assert!(out.contains("chamber on"), "missing chamber on: {out}");
     assert!(out.contains("codex off"), "missing codex off: {out}");
     assert!(out.contains("opencode on"), "missing opencode on: {out}");
-    assert!(out.contains("ollama on"), "missing ollama on: {out}");
+    assert!(out.contains("unsloth on"), "missing unsloth on: {out}");
 }
 
 #[test]

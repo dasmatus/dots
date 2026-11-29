@@ -152,23 +152,7 @@ Scope {
 
     readonly property var activeNavEntry: root.navPages.find(p => p.id === root.activePage) ?? root.navPages[0]
 
-    // ~/.claude/settings.json is a different store than settings.nix, a
-    // store symlink into the Nix store that `home-manager switch` rewrites
-    // wholesale (nix/home/ai/claude.nix's own comment on its `model` key says
-    // so), so there is nothing here for edit()/save() to write back to.
-    // Read the same watch-and-reload way Theme.qml's tintState property
-    // does for tint/current.json.
     // qmllint disable unresolved-type
-    property var claudeSettingsFile: FileView {
-        path: `${Quickshell.env("HOME")}/.claude/settings.json`
-        watchChanges: true
-        onFileChanged: reload()
-        adapter: JsonAdapter {
-            property string model: ""
-            property var permissions: ({})
-        }
-    }
-
     // The Keyboard page's own data: the same keybinds.json tree.nix already
     // writes for the SUPER+/ cheatsheet, read the identical way
     // Cheatsheet.qml reads it so a change to that file's shape only has to
@@ -218,31 +202,6 @@ Scope {
     readonly property bool showingWallpaperPage: root.activePage === "wallpaper" && !root.searching
     readonly property bool showingDisplaysPage: root.activePage === "displays" && !root.searching
 
-    // Synthetic rows for the three Claude Code fields that live in
-    // ~/.claude/settings.json rather than settings.nix. See
-    // fieldDescriptions' entries for these keys for why they render
-    // read-only instead of through edit()/save() like every dumped field.
-    readonly property var claudeReadonlyRows: [
-        {
-            key: "claudeModel",
-            label: "Claude model",
-            type: "readonly",
-            value: root.claudeSettingsFile.adapter.model || "(unset)"
-        },
-        {
-            key: "claudePermissionMode",
-            label: "Claude permission mode",
-            type: "readonly",
-            value: root.claudeSettingsFile.adapter.permissions.defaultMode || "(unset)"
-        },
-        {
-            key: "claudeAllowedTools",
-            label: "Claude allowed tools",
-            type: "readonly",
-            value: `${(root.claudeSettingsFile.adapter.permissions.allow ?? []).length} allow rule(s)`
-        }
-    ]
-
     // What the cursor walked on the Identity page before this shell had more
     // than one real page, kept around verbatim: the synthetic Proton row
     // still hangs off it (Accounts' own rows below borrow it rather than
@@ -257,14 +216,13 @@ Scope {
     ]);
 
     // One page's own rows, in pages.js's order, plus whatever synthetic rows
-    // that page owns: Accounts' drill-in to Proton, AI's three read-only
-    // Claude rows. "keyboard" and "security" fall through to
+    // that page owns: Accounts' drill-in to Proton. The AI page is now four
+    // ordinary toggles from settings.nix — the old read-only Claude rows went
+    // away with that config. "keyboard" and "security" fall through to
     // Pages.fieldsForPage's empty answer: Keyboard renders keybindsFile
     // directly instead (see showingKeyboardPage above), and Security
     // renders pages/security.qml instead (see showingSecurityPage above).
     function rowsForPage(pageId) {
-        if (pageId === "ai")
-            return Pages.fieldsForPage(root.fields, "ai").concat(root.claudeReadonlyRows);
         if (pageId === "accounts")
             return Pages.fieldsForPage(root.fields, "accounts").concat(root.rows.filter(r => r.key === "proton"));
         return Pages.fieldsForPage(root.fields, pageId);
@@ -272,11 +230,7 @@ Scope {
 
     // A one-line description per row, since global-settings only dumps a
     // key/label/type/value. The "one-line description" the row grammar
-    // wants is this shell's own copy, not Rust's. The three claude* entries
-    // double as the "labelled" requirement the task brief asks for on rows
-    // that write nowhere this Save button reaches: read-only here, and said
-    // so, rather than a write that could corrupt a config the user's agent
-    // depends on.
+    // wants is this shell's own copy, not Rust's.
     readonly property var fieldDescriptions: ({
             gitName: "Used for commit authorship on this machine.",
             gitEmail: "Used for commit authorship on this machine.",
@@ -292,16 +246,12 @@ Scope {
             wmLayout: "The tiling algorithm new windows join.",
             idleBlankTimeout: "Seconds of inactivity before the screen turns off. Applied on the next rebuild.",
             idleLockTimeout: "Seconds of inactivity before the session locks itself. Applied on the next rebuild.",
-            aiOllama: "Runs models on this machine, no cloud involved.",
-            aiClaude: "Enables the Claude Code CLI.",
+            aiOpenChamber: "Installs OpenChamber, the OpenCode desktop front end.",
             aiCodex: "Enables the Codex CLI.",
-            aiOllamaEndpoint: "Where the Ollama HTTP API listens.",
-            aiOllamaDefaultModel: "Which pulled model answers by default.",
+            aiOpencode: "Enables the OpenCode CLI and its config.",
+            aiUnslothDesktop: "Installs Unsloth Desktop for local models and fine-tuning.",
             protonEmail: "The address proton-setup signs in with.",
-            proton: "Connect Proton Drive and Calendar.",
-            claudeModel: "Read from ~/.claude/settings.json, managed by Home Manager (nix/home/ai/claude.nix) — read-only here.",
-            claudePermissionMode: "Read from ~/.claude/settings.json, managed by Home Manager (nix/home/ai/claude.nix) — read-only here.",
-            claudeAllowedTools: "Read from ~/.claude/settings.json, managed by Home Manager (nix/home/ai/claude.nix) — read-only here."
+            proton: "Connect Proton Drive and Calendar."
         })
 
     function descriptionFor(row: var): string {
@@ -997,12 +947,11 @@ Scope {
                                             description: root.descriptionFor(fieldRow.modelData)
                                             clickable: fieldRow.modelData.type === "page"
                                             highlighted: root.selected === fieldRow.index
-                                            // Data-dep: the AI page's Ollama
-                                            // endpoint/default-model rows only
-                                            // mean something while aiOllama
-                                            // itself is on (pages.js's
-                                            // DEPENDS_ON). Every other row
-                                            // has no parent, and dependsOn
+                                            // Data-dep: a synthetic row can
+                                            // name a parent in pages.js's
+                                            // DEPENDS_ON; the AI page has no
+                                            // such rows any more. Every other
+                                            // row has no parent, and dependsOn
                                             // defaults to enabled for exactly
                                             // that case.
                                             dependent: Pages.dependencyKeyFor(fieldRow.modelData.key) !== null
@@ -1088,13 +1037,10 @@ Scope {
                                                 onActivated: value => root.edit(fieldRow.modelData.key, value)
                                             }
 
-                                            // A value from a different store
-                                            // entirely (~/.claude/settings.json,
-                                            // see fieldDescriptions'
-                                            // claudeModel entry). There is
-                                            // nothing here for edit()/save()
-                                            // to reach, so this is a label,
-                                            // not a control.
+                                            // A row no Save button reaches is
+                                            // a label, not a control. Kept for
+                                            // any future synthetic row that
+                                            // has no writable backing store.
                                             Text {
                                                 visible: fieldRow.modelData.type === "readonly"
 

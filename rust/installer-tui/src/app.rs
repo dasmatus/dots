@@ -10,7 +10,8 @@ use crate::disks::{self, Disk};
 use crate::install;
 use crate::net;
 
-/// Number of toggles on the `Ai` screen (Claude, Codex, OpenCode, Ollama).
+/// Number of toggles on the `Ai` screen (OpenChamber, Codex, OpenCode,
+/// Unsloth Desktop).
 /// Keeps the `Down` cursor clamp and the `Space` toggle dispatch in sync with
 /// the view.
 pub const AI_OPTIONS: usize = 4;
@@ -29,7 +30,8 @@ pub enum Screen {
     Username,
     GitName,
     GitEmail,
-    /// AI tooling toggles (Claude Code / Codex CLI / Ollama) → settings.ai*,
+    /// AI tooling toggles (OpenChamber / Codex / OpenCode / Unsloth Desktop)
+    /// → settings.ai*,
     /// bridged to options.dots.ai.* by nix/modules/dots.nix. Defaults to all
     /// on; Space flips a toggle, Enter advances to UserPassword.
     Ai,
@@ -50,7 +52,8 @@ pub struct App {
     pub selected: usize,
     /// Per-`disks` selection mask for the multi-select picker.
     pub picked: Vec<bool>,
-    /// Cursor on the `Ai` toggle list (0 = Claude, 1 = Codex, 2 = Ollama).
+    /// Cursor on the `Ai` toggle list (0 = OpenChamber, 1 = Codex,
+    /// 2 = OpenCode, 3 = Unsloth Desktop).
     pub ai_selected: usize,
     /// True when `autodetect_disk` pre-picked the disk → skip `DiskSelect`.
     pub disk_auto: bool,
@@ -95,10 +98,10 @@ impl App {
                 disks: config_disks,
                 // AI tooling defaults to on; the AI screen lets the user turn
                 // any off. `Default` would leave these `false`, so set them here.
-                ai_claude: true,
+                ai_openchamber: true,
                 ai_codex: true,
                 ai_opencode: true,
-                ai_ollama: true,
+                ai_unsloth_desktop: true,
                 ..InstallConfig::default()
             },
             picked: vec![false; disks.len()],
@@ -359,14 +362,14 @@ impl App {
                     }
                 }
                 // Space flips the focused toggle; the four toggles map 1:1 to
-                // settings.aiClaude / aiCodex / aiOpencode / aiOllama
-                // (nix/modules/dots.nix).
+                // settings.aiOpenChamber / aiCodex / aiOpencode /
+                // aiUnslothDesktop (nix/modules/dots.nix).
                 KeyCode::Char(' ') => {
                     match self.ai_selected {
-                        0 => self.config.ai_claude = !self.config.ai_claude,
+                        0 => self.config.ai_openchamber = !self.config.ai_openchamber,
                         1 => self.config.ai_codex = !self.config.ai_codex,
                         2 => self.config.ai_opencode = !self.config.ai_opencode,
-                        _ => self.config.ai_ollama = !self.config.ai_ollama,
+                        _ => self.config.ai_unsloth_desktop = !self.config.ai_unsloth_desktop,
                     }
                     self.error = None;
                 }

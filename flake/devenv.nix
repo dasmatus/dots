@@ -26,8 +26,8 @@
 # and starship. Dropped from the host config on purpose:
 #   - zellij auto-start: would wrap the dev shell in a multiplexer, which is
 #     noise for `cargo` output; fish itself is the win over bash.
-#   - the `claude`/`codex` aliases: they call the host `ollama launch` service
-#     wrapper, which is neither reproducible nor dev-relevant.
+#   - the old ollama-wrapped aliases: the service is gone, and local models
+#     belong to Unsloth Desktop rather than the dev shell.
 { pkgs, lib, ... }:
 let
   # devenv needs to know the checkout root: it puts `.devenv/` state there and
@@ -84,15 +84,17 @@ in
     pkgs.zoxide
     pkgs.fastfetch
     pkgs.starship
+    # The oc-dev script below shells out to the OpenCode CLI.
+    pkgs.opencode
   ];
 
-  # Was a fish function in the old shell, so it existed only after the exec
-  # below and only interactively. As a devenv script it is an ordinary
-  # executable: `nix develop -c claude-dev …` works, and so does calling it
-  # from another script.
-  scripts.claude-dev.exec = ''
-    exec claude --dangerously-skip-permissions --append-system-prompt \
-      "Always write tests, benchmarks, and documentation for any code you produce. When scripting is needed, prefer Python, TypeScript, or another scripting language over Bash — only use Bash as a last resort. When your task involves inspecting, testing, or automating a web application, use Playwright rather than curl or manual HTTP calls. Always use Bun instead of Node.js for running scripts, installing packages, and executing JavaScript or TypeScript. When writing TypeScript, use @types/bun for type definitions instead of @types/node. Escalate with run0, not sudo — run0 goes through systemd and polkit instead of a setuid binary, and is passwordless for wheel on this machine. sudo-rs still works as a fallback if run0 is unavailable. When you need to ask the user a question or present options to choose from, always use the AskUserQuestion tool to display a dialog — never write out options as text and ask the user to type their choice." \
+  # The dev-shell counterpart of the fish `oc-dev` function. OpenCode's
+  # `--auto` is the old harness's auto-approve mode; there is no append-system-
+  # prompt flag, so the standing instructions ride as the first message arg.
+  # As a devenv script it is an ordinary executable: `nix develop -c oc-dev …`.
+  scripts.oc-dev.exec = ''
+    exec opencode run --auto \
+      "Always write tests, benchmarks, and documentation for any code you produce. When scripting is needed, prefer Python, TypeScript, or another scripting language over Bash — only use Bash as a last resort. When your task involves inspecting, testing, or automating a web application, use Playwright rather than curl or manual HTTP calls. Always use Bun instead of Node.js for running scripts, installing packages, and executing JavaScript or TypeScript. When writing TypeScript, use @types/bun for type definitions instead of @types/node. Escalate with run0, not sudo — run0 goes through systemd and polkit instead of a setuid binary, and is passwordless for wheel on this machine. sudo-rs still works as a fallback if run0 is unavailable. When you need to ask the user a question or present options to choose from, use the chat's choice UI — never write out options as text and ask the user to type their choice." \
       "$@"
   '';
 

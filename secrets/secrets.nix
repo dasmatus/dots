@@ -24,19 +24,23 @@
 # ALREADY a recipient, so never drop your only key in the same commit that
 # adds its replacement.
 let
-  # The Bitwarden-vault SSH key's public half, exported to ~/.ssh/id_ed25519.pub
-  # by `dots-keys` (nix/home/apps/bitwarden.nix). Reusing it as the age
-  # recipient rather than minting a separate age identity is deliberate: it is
-  # already the key that signs commits and authenticates the Codeberg remote,
-  # its private half never touches disk (ssh-keygen -Y pulls it from the rbw
-  # agent), and age speaks ssh-ed25519 natively. One key to hold, one to
-  # rotate.
+  # DEVIATION FROM THE ORIGINAL DESIGN. The intended recipient was the
+  # Bitwarden-vault SSH key, whose public half `dots-keys` exports to
+  # ~/.ssh/id_ed25519.pub (nix/home/apps/bitwarden.nix) and whose private half
+  # never touches disk (the rbw agent serves it). That key was never provisioned
+  # here: ~/.ssh held no private key and no .pub, so agenix activation had no
+  # readable identity and could not decrypt git-identity.age. This recipient is
+  # therefore a NEW, locally generated ed25519 key: private half on disk at
+  # ~/.ssh/id_ed25519 (0600), no passphrase because activation is
+  # non-interactive, public half below. It is also the global git
+  # user.signingkey (~/.ssh/id_ed25519.pub).
   #
-  # REPLACE THIS with the real public key before the first `agenix -e`. The
-  # placeholder is not a valid recipient and age will refuse it, which is the
-  # intended failure. A silently-wrong recipient would produce a file only
-  # the wrong key can open.
-  matus = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDcBIqNnSREQ6lFWulDaZUUnGI7MPmE831Gpg1mOwF45";
+  # Consequences to resolve out of band: `dots-keys` still overwrites
+  # ~/.ssh/id_ed25519.pub with the vault key on its next run, so the vault item
+  # must be rotated to this key and the new public key uploaded to Codeberg
+  # (Settings -> SSH/GPG keys, auth + signing) before that happens; otherwise
+  # the vault, the local key, git signing and the age recipient disagree.
+  matus = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM2BXRQTwDPogDR7GEWm/jqHD4iUqD13719ro5vPFAEk matus@dots-agenix";
 in
 {
   "git-identity.age".publicKeys = [ matus ];

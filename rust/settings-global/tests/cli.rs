@@ -39,11 +39,14 @@ fn run_write(file: &std::path::Path, stdin: &str) -> std::process::ExitStatus {
 fn write_replaces_file_with_parsed_content() {
     let path = std::env::temp_dir().join(format!("cli-write-{}.nix", std::process::id()));
     std::fs::write(&path, "{\n  hostname = \"old\";\n}\n").unwrap();
-    let status = run_write(&path, "{\n  hostname = \"new\";\n  aiClaude = true;\n}\n");
+    let status = run_write(
+        &path,
+        "{\n  hostname = \"new\";\n  aiOpenChamber = true;\n}\n",
+    );
     assert!(status.success());
     let content = std::fs::read_to_string(&path).unwrap();
     assert!(content.contains("hostname = \"new\";"), "{content}");
-    assert!(content.contains("aiClaude = true;"), "{content}");
+    assert!(content.contains("aiOpenChamber = true;"), "{content}");
     std::fs::remove_file(&path).unwrap();
 }
 
@@ -64,7 +67,7 @@ fn write_rejects_garbage_and_leaves_file_untouched() {
 fn dump_prints_the_documented_json_shape() {
     let path = temp_settings_file(
         "cli-dump",
-        "{\n  hostname = \"box\";\n  gitName = \"Ada\";\n  gitEmail = \"a@b.com\";\n  aiClaude = true;\n  aiCodex = false;\n  aiOllama = true;\n}\n",
+        "{\n  hostname = \"box\";\n  gitName = \"Ada\";\n  gitEmail = \"a@b.com\";\n  aiOpenChamber = true;\n  aiCodex = false;\n  aiUnslothDesktop = true;\n}\n",
     );
     let output = settings_bin()
         .args(["dump", "--file"])
@@ -82,9 +85,9 @@ fn dump_prints_the_documented_json_shape() {
     assert_eq!(hostname["type"], "text");
     assert_eq!(hostname["value"], "box");
     assert_eq!(hostname["prompt"], "Hostname");
-    let ollama = items.iter().find(|i| i["key"] == "aiOllama").unwrap();
-    assert_eq!(ollama["type"], "checkbox");
-    assert_eq!(ollama["value"], true);
+    let chamber = items.iter().find(|i| i["key"] == "aiOpenChamber").unwrap();
+    assert_eq!(chamber["type"], "checkbox");
+    assert_eq!(chamber["value"], true);
     std::fs::remove_file(&path).unwrap();
 }
 

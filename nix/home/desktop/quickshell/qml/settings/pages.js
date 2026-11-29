@@ -22,19 +22,15 @@ const PAGE_FIELDS = {
     identity: ["gitName", "gitEmail", "hostname", "timezone", "desktop", "gitSigningKey"],
     wm: ["wmGapsIn", "wmGapsOut", "wmBorderSize", "wmFollowMouse", "wmAnimations", "wmLayout"],
     session: ["idleBlankTimeout", "idleLockTimeout"],
-    ai: ["aiOllama", "aiClaude", "aiCodex", "aiOllamaEndpoint", "aiOllamaDefaultModel"],
+    ai: ["aiOpenChamber", "aiCodex", "aiOpencode", "aiUnslothDesktop"],
     accounts: ["protonEmail"]
 };
 
-// A dependent row's parent key, keyed by the dependent row's OWN key. The
-// data-dep relationship SettingsRow.qml's dependent/dependsOn properties
-// need. Kept beside PAGE_FIELDS since both describe the AI page's shape: the
-// Ollama endpoint and default-model rows only mean something while aiOllama
-// itself is on.
-const DEPENDS_ON = {
-    aiOllamaEndpoint: "aiOllama",
-    aiOllamaDefaultModel: "aiOllama"
-};
+// No AI field depends on another any more: the old Ollama endpoint and
+// default-model rows that hung off the retired flag are gone with that
+// service, so this table is empty. Kept as a constant because SettingsRow.qml still
+// reads it when deciding whether to show a dependency marker.
+const DEPENDS_ON = {};
 
 // `fields` (global-settings dump's array) reordered and filtered down to one
 // page's own key list. A key PAGE_FIELDS names that dump did not actually

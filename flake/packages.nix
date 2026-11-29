@@ -1,6 +1,6 @@
 # packages.${system} — the dots-installer Rust TUI, the settings menu, the
-# shell's QML tree, the in-flake aipage dists, the release proxy and the two
-# LiveISO images.
+# shell's QML tree, the in-flake aipage dists, OpenChamber, the release proxy
+# and the two LiveISO images.
 {
   pkgs,
   aipagePackages,
@@ -28,6 +28,9 @@ self: {
   # repackages that the way nixpkgs' own thunderbird-bin repackages Mozilla's.
   # See nix/packages/betterbird.nix.
   betterbird = pkgs.callPackage ../nix/packages/betterbird.nix { };
+  # OpenChamber desktop front end (upstream AppImage, pinned hash); its
+  # config lives in nix/home/ai/opencode.nix.
+  openchamber = pkgs.callPackage ../nix/packages/openchamber.nix { };
   settings = pkgs.rustPlatform.buildRustPackage {
     pname = "settings";
     version = "0.1.0";

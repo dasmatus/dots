@@ -89,15 +89,25 @@ let
       # in its own layout code, so a corner placement needs an extension or
       # nothing.
       #
-      # `notification-banner-position` (notification-position@drugo.dev), NOT
-      # `notification-banner-reloaded`. The two do the same job and the latter is
-      # the better-known one, but in the pinned nixpkgs its metadata.json stops
-      # at shell-version 49 while this host runs 50. It would install correctly,
-      # be listed in enabled-extensions, and never load. That is exactly the
-      # silent failure this file's header describes, and it is why the choice was
-      # made by reading each candidate's shell-version list rather than by
-      # reputation.
-      notification-banner-position
+      # `notification-banner` (notification-banner@VitalyOstanin), NOT
+      # `notification-banner-position` (notification-position@drugo.dev). The
+      # latter's upstream maintainer is dormant: the last approved EGO upload
+      # (version 23, still declaring Shell 50) was posted by a different
+      # maintainer in May 2026, and the author of the maintained fork says
+      # outright that the original maintainer is "dormant / not willing to
+      # update it for gnome shell 50" (extensions.gnome.org/review/71898).
+      # That version also ships compiled gschemas and leaves a preferences
+      # signal connected in disable(), both flagged by EGO's reviewer
+      # (extensions.gnome.org/review/70901).
+      #
+      # The pinned nixpkgs' `notification-banner` declares 46-50, and upstream
+      # is still active (v5 on EGO, October 2026). Its schema spells the corner
+      # out as horizontal-position/vertical-position enums instead of the old
+      # opaque `position` string, so the top-right placement below is stated
+      # directly. `notification-banner-reloaded` was rejected again: in the
+      # pinned index its metadata still stops at Shell 49, so it would install
+      # and be listed here and then never load on this host.
+      notification-banner
     ]
     ++ [
       # ChromaLeon, from this flake rather than nixpkgs (see
@@ -164,12 +174,15 @@ in
   # matters because that UI writes straight to the gschema and bypasses
   # home-manager entirely.
 
-  dconf.settings."org/gnome/shell/extensions/notification-position" = {
-    # Set explicitly even though 'top-right' is currently the schema default.
-    # A default is the extension author's choice and can move between
-    # releases; this is a requirement, and the whole point of declaring the
-    # desktop is that it does not drift when a package is bumped.
-    position = "top-right";
+  dconf.settings."org/gnome/shell/extensions/notification-banner" = {
+    # The replacement splits the old single `position = "top-right"` into a
+    # horizontal and a vertical enum. Both are pinned, including the vertical
+    # one even though "top" is currently the schema default: a default is the
+    # extension author's choice and can move between releases, this is a
+    # requirement, and the whole point of declaring the desktop is that it
+    # does not drift when a package is bumped.
+    horizontal-position = "right";
+    vertical-position = "top";
   };
 
   dconf.settings."org/gnome/shell" = {

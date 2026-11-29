@@ -438,10 +438,10 @@ fn git_email_required_and_advances_on_valid() {
 #[test]
 fn ai_defaults_to_all_enabled() {
     let app = app();
-    assert!(app.config.ai_claude);
+    assert!(app.config.ai_openchamber);
     assert!(app.config.ai_codex);
     assert!(app.config.ai_opencode);
-    assert!(app.config.ai_ollama);
+    assert!(app.config.ai_unsloth_desktop);
     assert_eq!(app.ai_selected, 0);
 }
 
@@ -449,8 +449,8 @@ fn ai_defaults_to_all_enabled() {
 fn ai_space_toggles_each_option() {
     let mut app = app();
     app.screen = Screen::Ai;
-    app.handle_key(key(KeyCode::Char(' '))); // toggle claude off
-    assert!(!app.config.ai_claude);
+    app.handle_key(key(KeyCode::Char(' '))); // toggle OpenChamber off
+    assert!(!app.config.ai_openchamber);
     app.handle_key(key(KeyCode::Down));
     app.handle_key(key(KeyCode::Char(' '))); // toggle codex off
     assert!(!app.config.ai_codex);
@@ -458,11 +458,11 @@ fn ai_space_toggles_each_option() {
     app.handle_key(key(KeyCode::Char(' '))); // toggle opencode off
     assert!(!app.config.ai_opencode);
     app.handle_key(key(KeyCode::Down));
-    app.handle_key(key(KeyCode::Char(' '))); // toggle ollama off
-    assert!(!app.config.ai_ollama);
-    // Space again on ollama turns it back on (cursor stayed at the bottom).
+    app.handle_key(key(KeyCode::Char(' '))); // toggle Unsloth Desktop off
+    assert!(!app.config.ai_unsloth_desktop);
+    // Space again on Unsloth Desktop turns it back on (cursor stayed at the bottom).
     app.handle_key(key(KeyCode::Char(' ')));
-    assert!(app.config.ai_ollama);
+    assert!(app.config.ai_unsloth_desktop);
 }
 
 #[test]

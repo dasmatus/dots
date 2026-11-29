@@ -86,13 +86,10 @@
 #
 # `settings`: the same shape tests/default.nix's `testSettings` uses
 # (username/hostname "test", disks/swapSize dummied out — inert here since
-# no disko module reads them), PLUS `aiClaude`/`aiCodex`/`aiOllama` forced
-# off. That last trio is the point of the test talking, not hardening
-# behaviour: a `nix build` of a NixOS test runs inside Nix's own build
-# sandbox, which has no network access by design (reproducibility), and
-# ollama's `loadModels` would otherwise try to pull gigabytes from a
-# registry that is unreachable there. The desktop stack itself needs none of
-# the three to boot.
+# no disko module reads them), PLUS `aiOpenChamber`/`aiCodex`/
+# `aiUnslothDesktop` forced off. The AI flags are irrelevant to the boot
+# oracle and turning them off keeps large GUI closures out of the VM; nothing
+# in this test talks to a model backend.
 #
 # `testOverrides` additionally neutralises the two home-manager units that
 # reach the real internet on every login on real hardware and would
@@ -123,9 +120,9 @@ let
     hostname = "test";
     disks = [ "/dev/vda" ];
     swapSize = "1G";
-    aiClaude = false;
+    aiOpenChamber = false;
     aiCodex = false;
-    aiOllama = false;
+    aiUnslothDesktop = false;
   };
 
   # Mirrors mkTokyonight's specialArgs (flake/nixos.nix) verbatim, taken from
@@ -149,7 +146,6 @@ let
     aipageChrome = dotsFlake.packages.${pkgs.system}.aipage-chrome;
     pgAgentmem = dotsFlake.packages.${pkgs.system}.pg-agentmem;
     settingsMenu = dotsFlake.packages.${pkgs.system}.settings;
-    claudeDesktop = dotsFlake.packages.${pkgs.system}.claude-desktop;
     betterbird = dotsFlake.packages.${pkgs.system}.betterbird;
     chromaleon = dotsFlake.packages.${pkgs.system}.chromaleon;
   };
@@ -347,7 +343,7 @@ pkgs.testers.runNixOSTest {
   # which flips `node.pkgsReadOnly` on by default (nixos/modules/misc/nixpkgs
   # /read-only.nix) and pins `nixpkgs.config` to that outer pkgs' instance —
   # conflicting with core.nix's own `nixpkgs.config.allowUnfreePredicate`
-  # (needed for claude-code/claude-desktop/obsidian/nvidia/steam) the moment
+  # (needed for obsidian/nvidia/steam; the GUI apps are flatpaks) the moment
   # a real system module sets it. The option's own doc names this exact
   # case ("Set this to false when any of the nodes ... need to configure any
   # of the nixpkgs.* options").

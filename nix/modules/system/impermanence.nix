@@ -48,7 +48,6 @@
       "/etc/NetworkManager/system-connections" # Wi-Fi profiles (installer-seeded)
       "/var/lib/NetworkManager" # NM state
       config.dots.paths.stateDir # install answers (settings.nix/data/facter.json) for dots-clone
-      "/var/lib/ollama" # ollama models — survive the tmpfs wipe (no re-download each boot)
       "/var/log" # journal across reboots
       "/var/lib/extensions" # systemd-sysext images (systemd.nix)
       "/var/lib/confexts" # systemd-confext images (systemd.nix)

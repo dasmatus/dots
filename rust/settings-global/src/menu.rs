@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 
 use crate::settings::{
     validate_git_email, validate_git_name, validate_git_signing_key, validate_hostname,
-    validate_ollama_endpoint, validate_proton_email, validate_timezone, Settings,
+    validate_proton_email, validate_timezone, Settings,
 };
 
 /// What editing a row does. Every variant carries its own `default`: the
@@ -140,16 +140,9 @@ pub const ITEMS: &[Item] = &[
         },
     },
     Item {
-        label: "AI: Ollama",
+        label: "AI: OpenChamber",
         action: Action::Toggle {
-            key: "aiOllama",
-            default: true,
-        },
-    },
-    Item {
-        label: "AI: Claude Code",
-        action: Action::Toggle {
-            key: "aiClaude",
+            key: "aiOpenChamber",
             default: true,
         },
     },
@@ -164,6 +157,13 @@ pub const ITEMS: &[Item] = &[
         label: "AI: OpenCode",
         action: Action::Toggle {
             key: "aiOpencode",
+            default: true,
+        },
+    },
+    Item {
+        label: "AI: Unsloth Desktop",
+        action: Action::Toggle {
+            key: "aiUnslothDesktop",
             default: true,
         },
     },
@@ -282,15 +282,6 @@ pub const ITEMS: &[Item] = &[
             max: 3600,
             step: 60,
             validate: |_| Ok(()),
-        },
-    },
-    Item {
-        label: "Ollama endpoint",
-        action: Action::EditStr {
-            key: "aiOllamaEndpoint",
-            prompt: "Ollama endpoint",
-            default: "http://127.0.0.1:11434",
-            validate: validate_ollama_endpoint,
         },
     },
     Item {

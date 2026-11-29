@@ -21,13 +21,13 @@
 #     checked against the Flathub API). Upstream ships a signed AppImage,
 #     wrapped below.
 #
-# The three GUI exceptions that stay native for the same "no Flathub package"
-# reason are documented where they live: kitty (nix/home/apps/kitty.nix),
-# claude-desktop (nix/home/ai/claude-desktop.nix) and Haveno here.
+# The GUI exceptions that stay native for the same reason are documented
+# where they live: kitty (nix/home/apps/kitty.nix), OpenChamber
+# (nix/home/ai/openchamber.nix), Unsloth Desktop
+# (nix/home/ai/unsloth-desktop.nix) and Haveno here.
 {
   pkgs,
   lib,
-  dots,
   inputs,
   ...
 }:
@@ -151,32 +151,14 @@ in
       # separate Haskell list that lived in nix/home/profiles/portable.nix.
       # clang-tools is still inside it: a clangd ahead of the driver parses
       # flags the driver never emits, so the two majors move together, and
-      # this is what puts clangd on PATH for the clangd-lsp plugin in
-      # nix/home/ai/claude.nix, which spawns it by bare name.
+      # this is what puts clangd on PATH for both editors, which spawn it by
+      # bare name.
       haveno
     ];
-  # Newelle is a flatpak now (io.github.qwersyk.Newelle, gated on the same
-  # dots.ai.ollama toggle in nix/home/base/flatpaks.nix). Its dconf settings
-  # stay here, below, because dconf is host state rather than app state. A
-  # flatpak reads the same dconf database through the settings portal, so the
-  # keys land where the app looks for them either way.
-
-  # Newelle → ollama cloud model: the custom_command LLM handler feeds the
-  # chat history ({0}, shell-quoted JSON) to `ollama run kimi-k3:cloud`, so
-  # answers come from the ollama.com cloud model (requires `ollama signin` +
-  # `ollama pull kimi-k3:cloud`), no per-key API billing. The instruction
-  # and JSON are merged into one stdin prompt via `printf '%s\n%s\n'`
-  # (unlike `echo`, printf won't mangle JSON `\n` escapes under /bin/sh);
-  # `ollama run` reads piped stdin as the prompt, generates once, and
-  # streams stdout, matching streaming = true. welcome-screen-shown skips
-  # the first-run provider wizard; suggestion = "" disables the extra
-  # per-message suggestion invocations (they'd burn ollama credits).
-  # NB: home-manager rewrites llm-settings wholesale on switch. Handler
-  # tweaks made in the app UI don't survive a rebuild.
-  #
-  # Gated on dots.ai.ollama: the command needs the ollama client + cloud
-  # account, so with ollama off Newelle keeps its upstream LLM defaults. No
-  # longer touches claude-code, so the old finalPackage-eval guard is gone.
+  # Newelle is a flatpak now (io.github.qwersyk.Newelle), but its old
+  # custom_command LLM handler pointed at the retired ollama service, so the
+  # dconf block that configured it is gone with that service. Newelle keeps
+  # its upstream LLM defaults.
   # ── Launcher entries for the packages above ────────────────────────────
   #
   # Two kinds of gap are closed here, and they need different answers.
@@ -215,8 +197,8 @@ in
   # someone actually asks, "what version is cargo-expand" is not.
   #
   # `exec` is execvp'd directly by the canvas, with no shell, so anything with
-  # a `;` or a pipe goes through `bash -lc`, the same form nix/home/ai/claude.nix
-  # uses. The pane renders stderr as well as stdout, so a tool that reports
+  # a `;` or a pipe goes through `bash -lc`. The pane renders stderr as well
+  # as stdout, so a tool that reports
   # its version on the wrong stream still shows up.
 
   # Keyworded, because unlike everything above it consumes what follows it.
@@ -229,15 +211,4 @@ in
   # yt-dlp is on the wrapped mpv's PATH, so a pasted stream URL resolves.
   # A cold start also creates the IPC socket the two actions talk to.
 
-  dconf.settings."io/github/qwersyk/Newelle" = lib.mkIf dots.ai.ollama {
-    language-model = "custom_command";
-    welcome-screen-shown = true;
-    llm-settings = builtins.toJSON {
-      custom_command = {
-        streaming = true;
-        command = "printf '%s\\n%s\\n' 'stdin is the chat history as a JSON list of objects with User and Message fields. Answer the last User message. Output only the reply text, no preamble.' {0} | ${lib.getExe pkgs.ollama} run kimi-k3:cloud";
-        suggestion = "";
-      };
-    };
-  };
 }

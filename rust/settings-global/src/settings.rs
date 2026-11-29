@@ -297,25 +297,6 @@ pub fn validate_timezone(s: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Ollama HTTP(S) endpoint sanity check: a `http://`/`https://` URL with a
-/// non-empty host after the scheme.
-///
-/// # Errors
-/// Returns the reason the value is rejected.
-pub fn validate_ollama_endpoint(s: &str) -> Result<(), String> {
-    let rest = s
-        .strip_prefix("http://")
-        .or_else(|| s.strip_prefix("https://"))
-        .ok_or_else(|| "ollama endpoint must start with http:// or https://".to_string())?;
-    if rest.is_empty() || rest.starts_with('/') {
-        return Err("ollama endpoint must have a host after the scheme".into());
-    }
-    if s.chars().any(char::is_whitespace) {
-        return Err("ollama endpoint must not contain whitespace".into());
-    }
-    Ok(())
-}
-
 /// Git `user.signingkey` sanity check. Unlike the name/email fields, empty
 /// is accepted here on purpose: an empty key is exactly how this row's
 /// default reads "signing not configured", and clearing a previously set

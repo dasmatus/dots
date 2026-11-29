@@ -7,7 +7,7 @@
 # spawn. Both halves are therefore built from source here: edupage-api off
 # PyPI (absent from nixpkgs), and the server off a pinned GitHub rev. The
 # MCP SDK itself is nixpkgs' python3Packages.mcp, the same one
-# nix/home/ai/claude.nix builds its searxng bridge against.
+# nix/home/ai/opencode.nix builds its searxng bridge against.
 #
 # Both packages are GPL-3.0-or-later. The server is its own process
 # speaking JSON-RPC over stdio, so the copyleft stops at that process
@@ -28,9 +28,8 @@
 # = "/run/secrets/x"`, which modules/lib/mcp.nix turns into a generated
 # wrapper that reads the file at startup. Two things rule it out here. It
 # resolves a plaintext file rather than a keyring, and it is wired to
-# `programs.mcp.servers` alone. The claude-code module puts its own
-# cfg.mcpServers through addType and nothing else, so a file ref on this
-# option is serialised into .mcp.json verbatim as {"file": "..."} rather
+# `programs.mcp.servers` alone. A file ref passed straight to a harness's
+# own freeform MCP option is serialised verbatim as {"file": "..."} rather
 # than resolved. That fails silently instead of erroring, which is the
 # kind of thing worth knowing before reaching for the attribute.
 #
@@ -99,8 +98,8 @@ let
   };
 
   # The server itself. rev pinned to mhlavac/edupage-mcp main HEAD at
-  # adoption time and bumped deliberately, the same way claude.nix pins
-  # pstackSrc, since there is no upstream tag to track. pyproject.toml declares
+  # adoption time and bumped deliberately, since there is no upstream tag to
+  # track. pyproject.toml declares
   # `edupage-mcp = "edupage_mcp:main"` under [project.scripts], so
   # buildPythonApplication yields a real bin/edupage-mcp and upstream's
   # `python -m edupage_mcp` invocation is unnecessary.
@@ -142,7 +141,7 @@ let
     };
   };
 
-  # Keyring shim: the actual `command` Claude Code spawns. Every lookup is
+  # Keyring shim: the actual `command` the harness spawns. Every lookup is
   # bounded and its failure swallowed, because the server has to come up
   # either way, since a dead stdio handshake takes the whole MCP connection down
   # with it, while an empty credential only leaves the `login` tool as the
@@ -208,24 +207,25 @@ let
       secret-tool store --label='Edupage subdomain' service edupage attribute subdomain
 
       echo
-      echo "Stored. Restart Claude Code to pick them up; 'seahorse' shows the items."
+      echo "Stored. Restart OpenCode (or OpenChamber) to pick them up; 'seahorse' shows the items."
     '';
   };
 in
 {
-  # Gated on the same installer "AI" toggle as claude.nix's programs.claude-code:
-  # with Claude Code off there is no harness to register into, and the setup
-  # helper would only be a dead command on PATH.
-  config = lib.mkIf dots.ai.claude {
+  # Gated on at least one OpenCode-based harness being enabled: with neither
+  # OpenCode nor OpenChamber on there is no config to register into, and the
+  # setup helper would only be a dead command on PATH.
+  config = lib.mkIf (dots.ai.opencode || dots.ai.openchamber) {
     home.packages = [ edupage-keyring ];
 
     # Runs unwrapped (Phase E, ruling R3, retired the per-app sandbox — see
-    # git history): a stdio MCP server the user's own Claude Code spawns is a
+    # git history): a stdio MCP server the user's own harness spawns is a
     # developer tool talking to the school's remote API, not untrusted input
-    # needing confinement.
-    programs.claude-code.mcpServers.edupage = {
-      type = "stdio";
-      command = lib.getExe edupage-mcp-keyring;
+    # needing confinement. OpenCode's local server entry folds command args
+    # into the command list; OpenChamber reads this same opencode.json.
+    programs.opencode.settings.mcp.edupage = {
+      type = "local";
+      command = [ (lib.getExe edupage-mcp-keyring) ];
     };
   };
 }

@@ -1,7 +1,7 @@
-# Native port of nix/home/ai/claude.nix to OpenAI Codex CLI. The shared
-# infrastructure (the searxng-mcp stdio bridge, the ollama service) ports
-# verbatim; the agent-specific settings are translated to Codex's config
-# model: TOML written to ~/.codex/config.toml, AGENTS.md for global memory,
+# OpenAI Codex CLI config. The shared infrastructure (the searxng-mcp stdio
+# bridge) is the same as opencode.nix's; the agent-specific settings are
+# translated to Codex's config model: TOML written to ~/.codex/config.toml,
+# AGENTS.md for global memory,
 # and a Starlark rules file for the per-command allow-list (Claude's
 # permissions.allow glob-list has no direct key equivalent here).
 # Codex is Apache-2.0, so unlike claude-code it needs no unfree predicate
@@ -14,12 +14,12 @@
 }:
 let
   # Stdio MCP bridge to the local SearXNG instance (nix/modules/services/searxng.nix).
-  # Identical to the one in claude.nix, a generic stdio MCP server, so Codex
-  # consumes it the same way via settings.mcp_servers below. Claude Code's
-  # built-in WebSearch has no Codex counterpart (Codex ships no built-in web
-  # search), so "SearXNG as default" here means: expose it as an MCP tool and
-  # steer towards it via the AGENTS.md context below. Python MCP SDK from
-  # nixpkgs. No imperative npx fetch, and flake8 gates the script at build.
+  # Identical to the one in opencode.nix, a generic stdio MCP server, so Codex
+  # consumes it the same way via settings.mcp_servers below. Codex ships no
+  # built-in web search, so "SearXNG as default" here means: expose it as an
+  # MCP tool and steer towards it via the AGENTS.md context below. Python MCP
+  # SDK from nixpkgs. No imperative npx fetch, and flake8 gates the script at
+  # build.
   # Results ride on searxng.nix's `search.formats = [... "json"]`.
   searxng-mcp =
     pkgs.writers.writePython3Bin "searxng-mcp"
@@ -83,7 +83,7 @@ let
       '';
 
   # The pstack plugin (github.com/cursor/plugins), poteto's rigorous
-  # agent-workflow skills. Same fetch as claude.nix's `cursorPlugins`
+  # agent-workflow skills. Same fetch as opencode.nix's `cursorPlugins`
   # (duplicated, not shared via specialArgs, the way searxng-mcp above is.
   # Identical args dedupe to one store path). The upstream repo is a Cursor
   # `.cursor-plugin/` marketplace; Codex auto-discovers skills from
@@ -159,14 +159,9 @@ let
   ];
 in
 {
-  # The local model server for the fish `claude`/`ollama` launch aliases and
-  # the optional Codex model_provider is the SYSTEM ollama service
-  # (nix/system/hosts.nix services.ollama, gated on dots.ai.ollama), not a
-  # home-manager one. A per-user ollama here used to race the system service
-  # for 127.0.0.1:11434 and was the redundant half of a dual-instance setup;
-  # the system one runs as the static `ollama` user with StateDirectory pinned
-  # to the persisted /var/lib/ollama (impermanence), so it owns the port and
-  # the models. See the DynamicUser note in nix/system/hosts.nix.
+  # There is no local model service any more. The fish alias that used to
+  # launch Codex through `ollama launch` is gone, and local models belong to
+  # Unsloth Desktop; Codex runs against its configured provider directly.
 
   # Gated on the installer "AI" screen toggle (options.dots.ai.codex).
   programs.codex = {
@@ -175,7 +170,7 @@ in
     # ~/.codex/AGENTS.md, global memory loaded in every project: this is
     # what makes the MCP tool the *default* rather than merely available.
     # Codex ships no built-in web search, so there is no WebSearch fallback
-    # clause (unlike claude.nix's CLAUDE.md).
+    # clause here.
     context = ''
       # Web search
       Use the `searxng` MCP server's `web_search` tool (backed by the local
@@ -191,13 +186,14 @@ in
     '';
 
     settings = {
-      # Codex analog of claude.nix's `model = "claude-fable-5[1m]"`. Codex
-      # resolves model names against the configured provider (openai by
-      # default); adjust to gpt-5.1 / a -codex variant / an ollama model as
-      # needed. See https://learn.chatgpt.com/docs/config-file/config-reference.
+      # Codex resolves model names against the configured provider (openai by
+      # default); adjust to a -codex variant as needed. Local models are
+      # Unsloth Desktop's job now, not a Codex provider here. See
+      # https://learn.chatgpt.com/docs/config-file/config-reference.
       model = "gpt-5.5";
 
-      # Port of claude.nix's `permissions.defaultMode = "auto"` + allow-list.
+      # The old harness's `permissions.defaultMode = "auto"` + allow-list,
+      # ported to Codex's model:
       # Codex has no per-command glob allow-list in config.toml; instead it
       # combines an approval policy, a sandbox mode, and Starlark rules
       # (programs.codex.rules below). `on-request` prompts only when a rule
@@ -210,7 +206,7 @@ in
         command = "${searxng-mcp}/bin/searxng-mcp";
       };
 
-      # Port of claude.nix's `tui = "fullscreen"`: Codex's alternate-screen
+      # Fullscreen TUI: Codex's alternate-screen
       # buffer is the fullscreen equivalent.
       tui.alternate_screen = "always";
       # Port of inputNeededNotifEnabled + agentPushNotifEnabled: surface
@@ -220,7 +216,7 @@ in
       tui.notification_condition = "unfocused";
     };
 
-    # Port of claude.nix's `permissions.allow` glob-list. Codex rules are
+    # The old harness's `permissions.allow` glob-list, ported here. Codex rules are
     # Starlark (see https://learn.chatgpt.com/docs/agent-configuration/rules);
     # `prefix_rule(pattern=[...], decision="allow")` auto-approves a command
     # whose argv starts with the given prefix, without prompting, the direct
@@ -230,7 +226,7 @@ in
     # `Read(//home/matus/.cargo/bin/**)` have no entry here: Codex's
     # workspace-write sandbox already permits reads, so they're moot.
     rules.default = ''
-      # git: covers claude.nix's `Bash(git init *)`, `git add *`, `git commit *`, `git *`.
+      # git: covers `git init`, `git add`, `git commit` and plain `git *`.
       prefix_rule(
           pattern = ["git"],
           decision = "allow",
@@ -301,8 +297,8 @@ in
 
   # pstack: see `cursorPlugins` and `pstackSkills` above. Each skill folder
   # is linked into ~/.codex/skills/<name>, where Codex auto-discovers them
-  # (the same progressive-disclosure model as Claude Code skills, minus the
-  # subagents pstack carries for Claude Code). This is what
+  # (the same progressive-disclosure model as OpenCode skills, minus the
+  # subagents pstack carries for the old harness). This is what
   # `programs.codex.skills` would write, done by hand so nothing reads the
   # fetched tree at eval time. Folders, not the whole dir, so ~/.codex/skills
   # stays writable for skills Codex installs itself, and not SKILL.md files,

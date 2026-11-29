@@ -23,8 +23,8 @@ tells before the next session reads it back.
    Edit one file, never both.
 4. Check whether a target is a symlink into
    `/nix/store` before touching it.
-5. `~/.claude/CLAUDE.md` comes from the
-   `context` block in `nix/home/ai/claude.nix`.
+5. `~/.config/opencode/AGENTS.md` comes from the
+   `context` block in `nix/home/ai/opencode.nix`.
    Edit that block, never the symlink.
 6. Keep this repo's `CLAUDE.md` at or under
    79 lines, with `NO MORE STUFF BEYOND

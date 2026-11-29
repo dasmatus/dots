@@ -34,7 +34,8 @@
     # home-manager module, which flake/home.nix and
     # nix/modules/system/users.nix each supply on their side.
     ./../secrets/identity.nix
-    ./../ai/claude.nix
+    ./../ai/openchamber.nix
+    ./../ai/unsloth-desktop.nix
     ./../ai/codex.nix
     ./../ai/opencode.nix
     ./../ai/openhop.nix
@@ -63,16 +64,14 @@
   programs.home-manager.enable = true;
 
   # computer-use-linux MCP server + CLI, registered into every harness
-  # present here (Claude Code + Codex + OpenCode). See
+  # present here (Codex + OpenCode; OpenChamber reads OpenCode's config). See
   # nix/home/ai/computer-use-linux.nix.
   # Gated on at least one harness being enabled: the module's whole purpose is
-  # to register an MCP server into a harness, so with all of dots.ai.claude,
-  # dots.ai.codex and dots.ai.opencode off it has nothing to serve and would
-  # only install a dead
-  # CLI on PATH. (The per-harness mcpServers/mcp_servers assignments inside
-  # the module are harmless when the parent harness is disabled; they're
-  # silently dropped; but there's no point enabling the server at all then.)
-  programs.computer-use-linux.enable = dots.ai.claude || dots.ai.codex || dots.ai.opencode;
+  # to register an MCP server into a harness, so with all of dots.ai.codex,
+  # dots.ai.opencode and dots.ai.openchamber off it has nothing to serve and
+  # would only install a dead CLI on PATH. OpenChamber counts because it is
+  # an OpenCode front end and consumes the same opencode.json MCP entry.
+  programs.computer-use-linux.enable = dots.ai.openchamber || dots.ai.codex || dots.ai.opencode;
   dconf.enable = true;
   dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
   dconf.settings = {

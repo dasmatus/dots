@@ -226,23 +226,24 @@ fn plan_writes_settings_nix_into_staged_flake() {
 
 #[test]
 fn plan_writes_ai_toggles_into_settings_nix() {
-    // The AI screen's toggles render as aiClaude/aiCodex/aiOllama booleans in
-    // settings.nix, bridged to options.dots.ai.* by nix/modules/dots.nix. A
-    // toggled-off value must render as `false` (not omitted) so the override
-    // propagates: defaults.nix would otherwise leave it `true`.
+    // The AI screen's toggles render as aiOpenChamber/aiCodex/aiOpencode/
+    // aiUnslothDesktop booleans in settings.nix, bridged to options.dots.ai.*
+    // by nix/modules/dots.nix. A toggled-off value must render as `false`
+    // (not omitted) so the override propagates: defaults.nix would otherwise
+    // leave it `true`.
     let mut cfg = cfg();
-    cfg.ai_claude = true;
+    cfg.ai_openchamber = true;
     cfg.ai_codex = false;
     cfg.ai_opencode = false;
-    cfg.ai_ollama = true;
+    cfg.ai_unsloth_desktop = true;
     let steps = plan(&cfg, "/etc/dots", "/mnt");
     let found = steps.iter().any(|s| match &s.action {
         Action::WriteFile { path, contents, .. } => {
             path == &format!("{STAGED_FLAKE}/nix/data/settings.nix")
-                && contents.contains("aiClaude = true;")
+                && contents.contains("aiOpenChamber = true;")
                 && contents.contains("aiCodex = false;")
                 && contents.contains("aiOpencode = false;")
-                && contents.contains("aiOllama = true;")
+                && contents.contains("aiUnslothDesktop = true;")
         }
         _ => false,
     });

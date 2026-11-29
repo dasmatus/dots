@@ -24,26 +24,32 @@
   inputs,
 }:
 let
+  defaultSettings = import ../nix/system/defaults.nix;
   hm = inputs.home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
-    # `dots.ai.ollama` is the one field nix/home/apps/zed.nix reads (whether to
-    # emit the Ollama language-model block); every other module pulled in
-    # below is unconditional. No `hyprmon`/`wallpaperTui` args here any
-    # more: both packages are gone from `main` (deleted in favour of QML),
-    # and nix/home/desktop/hyprland.nix and nix/home/desktop/session/default.nix no longer
-    # reference either.
+    # None of the modules pulled in below needs an AI harness, and zed.nix no
+    # longer reads one at all (its ollama language-model block went with the
+    # service). The flags are set anyway so a module added later resolves to
+    # a definite "off" instead of a missing attribute. `dots.idle` is what
+    # nix/home/desktop/quickshell/default.nix reads for idle.json.
     extraSpecialArgs = {
-      dots.ai.ollama = false;
+      dots = {
+        ai = {
+          openchamber = false;
+          codex = false;
+          opencode = false;
+          unslothDesktop = false;
+        };
+        idle = {
+          blankTimeout = defaultSettings.idleBlankTimeout;
+          lockTimeout = defaultSettings.idleLockTimeout;
+        };
+      };
       # nix/home/desktop/hyprland.nix destructures `settings`. The real
       # defaults rather than a stub, so a key that module starts reading later
       # resolves to the value production would see instead of a missing
       # attribute — and so this stays one file to update, not two.
-      #
-      # Missing until now for the same reason as tests/sandbox-machined.nix:
-      # `nix flake check` could not evaluate this flake at all while
-      # nix/data/settings.nix was a symlink into /var/lib/dots, so nothing
-      # forced this harness and the gap sat unnoticed.
-      settings = import ../nix/system/defaults.nix;
+      settings = defaultSettings;
     };
     modules = [
       {

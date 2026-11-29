@@ -4,12 +4,12 @@
 
 use global_settings::settings::{
     validate_git_email, validate_git_name, validate_git_signing_key, validate_hostname,
-    validate_ollama_endpoint, validate_proton_email, validate_timezone, Settings,
+    validate_proton_email, validate_timezone, Settings,
 };
 
 /// Verbatim shape of what rust/installer-tui/src/config.rs::settings_nix
 /// writes on the target, the canonical on-disk format.
-const INSTALLER_WRITTEN: &str = "{\n  username = \"matus\";\n  hostname = \"matthiasbuch\";\n  disks = [ \"/dev/nvme0n1\" ];\n  swapSize = \"15G\";\n  gitName = \"Ada Lovelace\";\n  gitEmail = \"ada@example.com\";\n  aiClaude = true;\n  aiCodex = false;\n  aiOllama = true;\n}\n";
+const INSTALLER_WRITTEN: &str = "{\n  username = \"matus\";\n  hostname = \"matthiasbuch\";\n  disks = [ \"/dev/nvme0n1\" ];\n  swapSize = \"15G\";\n  gitName = \"Ada Lovelace\";\n  gitEmail = \"ada@example.com\";\n  aiOpenChamber = true;\n  aiCodex = false;\n  aiOpencode = true;\n  aiUnslothDesktop = true;\n}\n";
 
 #[test]
 fn parses_installer_written_settings() {
@@ -17,9 +17,10 @@ fn parses_installer_written_settings() {
     assert_eq!(s.get_str("username").as_deref(), Some("matus"));
     assert_eq!(s.get_str("hostname").as_deref(), Some("matthiasbuch"));
     assert_eq!(s.get_str("gitName").as_deref(), Some("Ada Lovelace"));
-    assert_eq!(s.get_bool("aiClaude"), Some(true));
+    assert_eq!(s.get_bool("aiOpenChamber"), Some(true));
     assert_eq!(s.get_bool("aiCodex"), Some(false));
-    assert_eq!(s.get_bool("aiOllama"), Some(true));
+    assert_eq!(s.get_bool("aiOpencode"), Some(true));
+    assert_eq!(s.get_bool("aiUnslothDesktop"), Some(true));
 }
 
 #[test]
@@ -31,14 +32,14 @@ fn render_roundtrips_canonical_file_byte_for_byte() {
 #[test]
 fn preserves_unknown_keys_and_order_across_edit() {
     let mut s = Settings::parse(INSTALLER_WRITTEN).unwrap();
-    s.set_bool("aiClaude", false);
+    s.set_bool("aiOpenChamber", false);
     let out = s.render();
     // Keys the CLI does not know about must survive an edit verbatim.
     assert!(out.contains("  disks = [ \"/dev/nvme0n1\" ];\n"));
     assert!(out.contains("  swapSize = \"15G\";\n"));
     assert!(out.contains("  username = \"matus\";\n"));
-    assert!(out.contains("  aiClaude = false;\n"));
-    // Order preserved: username stays first, aiOllama last.
+    assert!(out.contains("  aiOpenChamber = false;\n"));
+    // Order preserved: username stays first, aiUnslothDesktop last.
     let keys: Vec<&str> = out
         .lines()
         .filter_map(|l| l.trim().split_once(" = "))
@@ -47,8 +48,16 @@ fn preserves_unknown_keys_and_order_across_edit() {
     assert_eq!(
         keys,
         [
-            "username", "hostname", "disks", "swapSize", "gitName", "gitEmail", "aiClaude",
-            "aiCodex", "aiOllama"
+            "username",
+            "hostname",
+            "disks",
+            "swapSize",
+            "gitName",
+            "gitEmail",
+            "aiOpenChamber",
+            "aiCodex",
+            "aiOpencode",
+            "aiUnslothDesktop"
         ]
     );
 }
@@ -107,9 +116,9 @@ fn save_removes_tmp_file_when_rename_fails() {
 #[test]
 fn set_on_missing_key_appends_entry() {
     let mut s = Settings::parse("{\n  hostname = \"x\";\n}\n").unwrap();
-    s.set_bool("aiClaude", true);
+    s.set_bool("aiOpenChamber", true);
     let reparsed = Settings::parse(&s.render()).unwrap();
-    assert_eq!(reparsed.get_bool("aiClaude"), Some(true));
+    assert_eq!(reparsed.get_bool("aiOpenChamber"), Some(true));
     assert_eq!(reparsed.get_str("hostname").as_deref(), Some("x"));
 }
 
@@ -123,7 +132,7 @@ fn get_bool_is_none_for_non_bool_and_missing_keys() {
 #[test]
 fn get_str_is_none_for_unquoted_values() {
     let s = Settings::parse(INSTALLER_WRITTEN).unwrap();
-    assert_eq!(s.get_str("aiClaude"), None);
+    assert_eq!(s.get_str("aiOpenChamber"), None);
     assert_eq!(s.get_str("disks"), None);
 }
 
@@ -139,9 +148,9 @@ fn parse_reports_line_number_for_garbage() {
 
 #[test]
 fn parse_joins_multiline_list_values() {
-    let src = "{\n  bootKernelParams = [\n    \"quiet\"\n    \"loglevel=3\"\n  ];\n  aiClaude = true;\n}\n";
+    let src = "{\n  bootKernelParams = [\n    \"quiet\"\n    \"loglevel=3\"\n  ];\n  aiUnslothDesktop = true;\n}\n";
     let s = Settings::parse(src).expect("multi-line list must parse");
-    assert_eq!(s.get_bool("aiClaude"), Some(true));
+    assert_eq!(s.get_bool("aiUnslothDesktop"), Some(true));
     let out = s.render();
     let reparsed = Settings::parse(&out).unwrap();
     assert!(reparsed
@@ -268,16 +277,6 @@ fn timezone_validator_rejects_empty_and_whitespace() {
     assert!(validate_timezone("").is_err());
     assert!(validate_timezone("Europe /Bratislava").is_err());
     assert!(validate_timezone("../../etc/passwd").is_err());
-}
-
-#[test]
-fn ollama_endpoint_validator_requires_a_scheme_and_host() {
-    assert!(validate_ollama_endpoint("http://127.0.0.1:11434").is_ok());
-    assert!(validate_ollama_endpoint("https://ollama.example.com").is_ok());
-    assert!(validate_ollama_endpoint("").is_err());
-    assert!(validate_ollama_endpoint("127.0.0.1:11434").is_err());
-    assert!(validate_ollama_endpoint("http://").is_err());
-    assert!(validate_ollama_endpoint("http:// 127.0.0.1").is_err());
 }
 
 /// Unlike the name/email validators, an empty signing key is accepted: it

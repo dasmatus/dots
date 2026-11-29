@@ -6,7 +6,7 @@
 # installer TUI (rust/installer-tui) rewrites the install answers into
 # nix/data/settings.nix on the target. Consumers used to read the flat `settings.*`
 # attrset directly — which worked but left every key untyped/undocumented and
-# the AI + ollama + path knobs hardcoded in nix/system/hosts.nix etc.
+# the AI + path knobs hardcoded in nix/system/hosts.nix etc.
 #
 # This module bridges that flat attrset to typed `dots.*` options so consumers
 # read `config.dots.*` instead of hardcoding `settings.*` keys. Every bridge
@@ -58,9 +58,9 @@ in
 
     # --- AI tooling (toggled by the installer TUI "AI" screen) ---
     ai = {
-      claude = mkOption {
+      openchamber = mkOption {
         type = types.bool;
-        description = "Enable Claude Code Home Manager config (nix/home/ai/claude.nix).";
+        description = "Install OpenChamber, the OpenCode desktop front end (nix/home/ai/openchamber.nix). Skills and subagents come from nix/home/ai/opencode.nix.";
       };
       codex = mkOption {
         type = types.bool;
@@ -70,23 +70,9 @@ in
         type = types.bool;
         description = "Enable OpenCode Home Manager config (nix/home/ai/opencode.nix).";
       };
-      ollama = mkOption {
+      unslothDesktop = mkOption {
         type = types.bool;
-        description = "Enable the system + Home Manager ollama services (nix/system/hosts.nix, nix/home/ai/codex.nix).";
-      };
-      ollamaModels = mkOption {
-        type = types.listOf types.str;
-        description = "Models ollama auto-pulls on service start (services.ollama.loadModels).";
-      };
-      ollamaModelsDir = mkOption {
-        type = types.str;
-        description = ''
-          Where ollama reads/downloads models (services.ollama.modelsDir →
-          OLLAMA_MODELS). MUST be on a /persist-bound path: impermanence.nix
-          pins /var/lib/ollama, so the default survives the tmpfs root wipe —
-          pointing this elsewhere requires persisting the target manually or
-          models re-download every boot.
-        '';
+        description = "Install Unsloth Desktop and link this repo's skills/ tree into ~/.agents/skills (nix/home/ai/unsloth-desktop.nix).";
       };
     };
 
@@ -223,12 +209,10 @@ in
     disks = mkDefault settings.disks;
     swapSize = mkDefault settings.swapSize;
     ai = {
-      claude = mkDefault settings.aiClaude;
+      openchamber = mkDefault settings.aiOpenChamber;
       codex = mkDefault settings.aiCodex;
       opencode = mkDefault settings.aiOpencode;
-      ollama = mkDefault settings.aiOllama;
-      ollamaModels = mkDefault settings.aiOllamaModels;
-      ollamaModelsDir = mkDefault settings.aiOllamaModelsDir;
+      unslothDesktop = mkDefault settings.aiUnslothDesktop;
     };
     idle = {
       blankTimeout = mkDefault settings.idleBlankTimeout;

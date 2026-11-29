@@ -46,7 +46,7 @@ nix/
 ├── data/       settings.nix*, facter.json*, palette.json
 ├── system/     defaults.nix, disko.nix, hosts.nix, iso.nix
 ├── packages/   aipage.nix, aipage-bun.nix, betterbird.nix,
-│               claude-desktop.nix, dots-skills.nix
+│               openchamber.nix
 ├── home/       apps/ ai/ shell/ desktop/ proton/ base/
 └── modules/    system/ services/ desktop/ dots.nix
                                     * = symlink into /var/lib/dots
@@ -78,7 +78,7 @@ nix/
   `~/Dokumente/gitlab/personal/dots` (see `home/base/dots-repo.nix`).
 - `packages/` — derivations for software nixpkgs does not carry in the shape this
   repo wants: the AIPage browser extension (with its generated bun2nix lockfile
-  beside it), Betterbird, Claude Desktop, and the skills plugin. Each is reached
+  beside it), Betterbird, and OpenChamber's pinned AppImage. Each is reached
   through `callPackage` from `flake/packages.nix` or `flake/lib.nix`.
 - `modules/` — system configuration split by concern. `system/` is the
   machine (`boot.nix`, `core.nix`, `hardening.nix`, `impermanence.nix`,
@@ -101,14 +101,16 @@ nix/
     random pick that used to be `random_wp.nix`.
   - `apps/` — `librewolf.nix`, `brave.nix`, `kitty.nix`, `zed.nix`, `nixvim.nix`,
     `bitwarden.nix`, `junction.nix`, `settings-menu.nix`.
-  - `ai/` — `claude.nix` (Claude Code + nix-built `ccbar` statusline),
-    `codex.nix`, `claude-desktop.nix`, and the MCP servers
-    (`computer-use-linux.nix`, `edupage-mcp.nix`).
+  - `ai/` — `openchamber.nix` (pinned AppImage for the OpenCode front end),
+    `unsloth-desktop.nix` (pinned nixpkgs package + `~/.agents/skills`
+    symlinks), `opencode.nix` (the config backend: skills, ported subagents,
+    MCP), `codex.nix`, and the MCP servers (`computer-use-linux.nix`,
+    `edupage-mcp.nix`).
   - `shell/` — `fish.nix`, `zellij.nix`, `fastfetch.nix` (ported from the old
     neofetch config), `git.nix`.
   - `proton/` — the Proton Bridge, Drive and Calendar wiring.
-  - `base/` — `pkgs.nix` (ex-flatpak GUI apps incl. the Haveno AppImage wrap and
-    the Newelle→Claude Code wiring), `dots-repo.nix` (first-login clone of this
+  - `base/` — `pkgs.nix` (ex-flatpak GUI apps incl. the Haveno AppImage wrap),
+    `dots-repo.nix` (first-login clone of this
     repo + install-answer restore) and `dokumente.nix`/`dokumente/` (haumea
     `~/Dokumente` skeleton).
 

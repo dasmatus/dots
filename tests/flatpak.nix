@@ -1,19 +1,28 @@
 # Phase E's own verification gate, owed since the phase landed
 # (b4723bd..080c8c8) without it. From the "Verification contract" table in
 # docs/superpowers/specs/2026-09-08-hardening-design.md, row E: "the global
-# deny holds, a per-app grant re-opens it, and `aa-status` reports
-# `claude-desktop`/`haveno` enforcing with a nonzero confined-process count."
-# report.rs and triage.rs's own test suites (the row's other half) already
+# deny holds, a per-app grant re-opens it, and AppArmor is live on the booted
+# kernel." The contract's original wording named per-app profiles at "enforce"
+# with a confined PID; nix/modules/system/apparmor.nix now sets
+# `policies = lib.mkForce { }` and defines none of those profiles, so that half
+# of the wording can no longer be asserted honestly. report.rs and triage.rs's
+# own test suites (the row's other half) already
 # ship inside rust/dots-secreport and pass under `nix flake check`; nothing
 # here re-covers that.
 #
-# ── Two checks, two cost tiers ──────────────────────────────────────────────
+# ── Three checks, three cost tiers ──────────────────────────────────────────
 #
 # tests/default.nix's own header draws the line between eval-only (no VM, no
 # build) and a real `pkgs.testers.runNixOSTest` (a full VM boot). This file
-# needs a THIRD point on that scale, because its three assertions do not all
-# cost the same thing to prove:
+# needs a THIRD point on that scale, because its assertions do not all cost
+# the same thing to prove:
 #
+#   - "every ref installs from unfiltered flathub, never from the verified
+#     subset" needs the generated `flatpak-managed-install` script but neither
+#     a VM nor a network call: `remotesCheck` below greps the SAME script the
+#     overrides check runs, with the real package/remote lists intact, and
+#     fails on any `flathub-verified` reference or any app whose install line
+#     does not name `flathub`.
 #   - "the global deny holds" / "a per-app grant re-opens it" need a REAL
 #     `flatpak` binary reading REAL override files that nix-flatpak's own
 #     runtime script wrote — pure Nix eval cannot exec a binary at all, so
@@ -28,10 +37,9 @@
 #     through nix-flatpak's real ini serializer and flatpak's real ini
 #     parser, catching a bug in either one, not just a typo in
 #     nix/home/base/flatpaks.nix's own Nix.
-#   - "aa-status reports ... enforcing, with a nonzero confined-process
-#     count" fundamentally needs a live AppArmor LSM mediating a real
-#     kernel exec() — no eval or build-sandbox tier can produce that no
-#     matter how it's phrased. `flatpak` below is a genuine
+#   - "AppArmor is live on the booted kernel" fundamentally needs a real LSM —
+#     no eval or build-sandbox tier can produce that no matter how it's phrased.
+#     `flatpak` below is a genuine
 #     `pkgs.testers.runNixOSTest`, built from `tokyonightModules` for the
 #     same self-syncing reason tests/session-boot.nix gives at length in its
 #     own header (a module added to or removed from that list changes what
@@ -44,11 +52,12 @@
 #     the same underlying closure (and therefore roughly the same build
 #     cost) by construction.
 #
-# Splitting these two apart also keeps the VM test itself smaller: it never
-# needs nix-flatpak's network-touching machinery running inside it at all
-# (`services.flatpak.enable = false` for the test user, same as
-# tests/session-boot.nix's own reason for disabling it), because that half of
-# the contract is already fully covered by `flatpak-overrides`.
+# Keeping the two non-VM checks apart from the VM one also keeps the VM test
+# itself smaller: it never needs nix-flatpak's network-touching machinery
+# running inside it at all (`services.flatpak.enable = false` for the test
+# user, same as tests/session-boot.nix's own reason for disabling it), because
+# that half of the contract is already fully covered by `flatpak-overrides`
+# and `flatpak-remotes`.
 #
 # ── Network is unreachable either way ───────────────────────────────────────
 #
@@ -65,31 +74,19 @@
 # empty for the check removes every network-touching command from the
 # generated script while leaving `overrides` — the actual subject here —
 # completely untouched; verified by running the real script both ways.
+# `remotesCheck` below never RUNS the script, only greps it, so it keeps the
+# real `remotes` and `packages` lists and still needs no network.
 #
 # ── Assertion 3's honest shape ──────────────────────────────────────────────
 #
-# nix/modules/system/apparmor.nix ships `dots-claude-desktop` at "enforce"
-# and `dots-haveno` at "complain", not "enforce" — its own comment on
-# `dots-haveno` explains why: haveno's bwrap wrapper unshares a new mount
-# namespace and re-execs its real payload from generic `/usr/bin/...` paths,
-# which a profile attached to a `/nix/store/**` path structurally cannot
-# mediate, and enforcing it as written would deny the exec haveno needs to
-# start at all — the same class of mistake the `9b069e8` incident
-# (hardening.nix) already paid for once. The design contract's literal
-# wording ("aa-status reports claude-desktop/haveno enforcing") predates that
-# finding. This file asserts the state the source actually ships, for both
-# profiles, rather than asserting a text it would be dishonest to expect —
-# "prefer reading what flatpak/aa-status itself reports" applies here just as
-# much as it does to the overrides half.
-#
-# Getting a live PID to show up under `dots-claude-desktop` in `aa-status`
-# needs a real process executing mid-flight, under a headless Electron binary
-# that has every reason to exit the moment it fails to find a display. This
-# repo's heavy VM gates are reserved for a single dedicated verification pass
-# rather than one run per implementer (decision ledger R31), so this file's
-# spawn-and-sample loop has never actually been watched succeed or fail in a
-# live VM. It is written as a real, retried attempt rather than a fake one —
-# see its own comment below for exactly what it does and does not prove.
+# The VM half asserts exactly one thing: `apparmor.service` reached "active".
+# Per-app subtests were removed because nix/modules/system/apparmor.nix
+# declares `security.apparmor.policies = lib.mkForce { }` and no
+# `dots-claude-desktop` / `dots-haveno` profile exists anywhere in the tree
+# (`git log -S` finds neither name in apparmor.nix). Asserting a profile that
+# cannot be loaded, or racing a headless Electron spawn to see a confined PID,
+# would only produce a failing or vacuous gate. The contract's original
+# enforce-mode wording is kept in the historical spec, not re-tested here.
 {
   pkgs,
   lib,
@@ -103,14 +100,10 @@ let
     let
       hm = inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        extraSpecialArgs = {
-          # The one field nix/home/base/flatpaks.nix reads off `dots`
-          # (gates the Newelle package/override on the ollama backend) —
-          # same minimal-stub convention tests/session-units.nix already
-          # uses for the same reason: a standalone eval has no
-          # nix/modules/dots.nix bridge to source it from.
-          dots.ai.ollama = false;
-        };
+        # nix/home/base/flatpaks.nix no longer reads `dots`: the Newelle ref
+        # that was gated on the retired ollama backend is gone, so this
+        # standalone eval needs no dots bridge at all.
+        extraSpecialArgs = { };
         modules = [
           # flatpaks.nix assigns to `services.flatpak`, an option this
           # module declares — the same "both entry points" module
@@ -223,6 +216,70 @@ let
       echo ok > "$out"
     '';
 
+  # ── flatpak-remotes (the generated install script) ────────────────────────
+  # `overridesCheck` forces `packages` and `remotes` empty so its script can
+  # run offline, which leaves the part of that same script this change alters
+  # unchecked. This check reads it without executing it: every managed ref
+  # must be installed from the unfiltered `flathub`, and `flathub-verified`
+  # must appear nowhere — not as a remote-add, not as an origin. No network,
+  # no VM, one trivial build of nix-flatpak's own generated script.
+  remotesCheck =
+    let
+      hm = inputs.home-manager.lib.homeManagerConfiguration {
+        inherit pkgs;
+        # No dots bridge needed: every ref in flatpaks.nix is unconditional.
+        extraSpecialArgs = { };
+        modules = [
+          inputs.nix-flatpak.homeManagerModules.nix-flatpak
+          {
+            home.username = "flatpak-remotes-test";
+            home.homeDirectory = "/home/flatpak-remotes-test";
+            home.stateVersion = "26.05";
+          }
+          ../nix/home/base/flatpaks.nix
+        ];
+      };
+      cfg = hm.config;
+      # The same ExecStart the overrides check runs, only read rather than run.
+      installScript = toString cfg.systemd.user.services."flatpak-managed-install".Service.ExecStart;
+      # Taken from the config, not re-typed here: adding a ref to flatpaks.nix
+      # adds an assertion without a second list to keep in sync.
+      appIds = map (package: package.appId) cfg.services.flatpak.packages;
+      assertFlathub = lib.concatMapStringsSep "\n" (appId: ''
+        if ! grep -Fq 'flathub ${appId}' "$script"; then
+          echo "FAIL: ${appId} is not installed from the unfiltered flathub remote" >&2
+          exit 1
+        fi
+      '') appIds;
+    in
+    assert appIds != [ ];
+    pkgs.runCommand "flatpak-remotes-check" { } ''
+      set -eu
+      script=${installScript}
+      echo "=== generated flatpak-managed-install script ==="
+      cat "$script"
+
+      echo "=== assertion: flathub-verified appears nowhere in the script ==="
+      if grep -Fq 'flathub-verified' "$script"; then
+        echo "FAIL: generated install script still uses the verified subset" >&2
+        exit 1
+      fi
+
+      echo "=== assertion: the only remote added is unfiltered flathub ==="
+      if [ "$(grep -Fc 'remote-add' "$script" || true)" != 1 ]; then
+        echo "FAIL: expected exactly one remote-add in the generated script" >&2
+        exit 1
+      fi
+      if ! grep -Fq 'flathub https://dl.flathub.org/repo/flathub.flatpakrepo' "$script"; then
+        echo "FAIL: the single remote added is not unfiltered flathub" >&2
+        exit 1
+      fi
+
+      echo "=== assertion: every managed ref installs from flathub ==="
+      ${assertFlathub}
+      echo ok > "$out"
+    '';
+
   # ── flatpak (the AppArmor VM) ───────────────────────────────────────────
   apparmorCheck =
     let
@@ -233,11 +290,11 @@ let
         swapSize = "1G";
         # Mirrors tests/session-boot.nix's own reasoning: a `nix build` of
         # a NixOS test runs inside Nix's sandboxed builder, which has no
-        # network, so nothing here should try to reach the AI harnesses'
-        # backends.
-        aiClaude = false;
+        # network, so nothing here should try to reach a model backend or
+        # drag a large GUI closure into the VM.
+        aiOpenChamber = false;
         aiCodex = false;
-        aiOllama = false;
+        aiUnslothDesktop = false;
       };
       # Mirrors tests/session-boot.nix's specialArgs verbatim, taken from
       # the flake's own packages rather than rebuilt — see that file's own
@@ -249,7 +306,6 @@ let
         aipageChrome = dotsFlake.packages.${pkgs.system}.aipage-chrome;
         pgAgentmem = dotsFlake.packages.${pkgs.system}.pg-agentmem;
         settingsMenu = dotsFlake.packages.${pkgs.system}.settings;
-        claudeDesktop = dotsFlake.packages.${pkgs.system}.claude-desktop;
         betterbird = dotsFlake.packages.${pkgs.system}.betterbird;
         chromaleon = dotsFlake.packages.${pkgs.system}.chromaleon;
       };
@@ -292,9 +348,9 @@ let
     in
     pkgs.testers.runNixOSTest {
       name = "flatpak-apparmor";
-      # Same closure as tests/session-boot.nix (full home profile, ~223
-      # stock AppArmor profiles, claude-desktop and haveno both unfree
-      # packages that must actually build) by construction — see this
+      # Same closure as tests/session-boot.nix (full home profile, AppArmor's
+      # stock profile set, haveno an unfree package that must actually build)
+      # by construction — see this
       # file's own header on reusing tokyonightModules rather than a
       # hand-picked import list. Runtime is lighter than session-boot.nix
       # (no graphical session to wait for), but the build is not, so this
@@ -306,9 +362,8 @@ let
       # first is required because module resolution (starting with
       # desktop.nix's `settings` argument) needs it during import
       # resolution itself; the second is required because core.nix sets
-      # `nixpkgs.config.allowUnfreePredicate` (needed for claude-desktop
-      # and haveno, both unfree), which runNixOSTest pins read-only by
-      # default.
+      # `nixpkgs.config.allowUnfreePredicate` (haveno is unfree), which
+      # runNixOSTest pins read-only by default.
       node.specialArgs = specialArgs;
       node.pkgsReadOnly = false;
 
@@ -322,98 +377,17 @@ let
       };
 
       testScript = ''
-        import json
-
         machine.start()
         machine.wait_for_unit("multi-user.target")
 
         with subtest("apparmor.service is active"):
             state = machine.succeed("systemctl is-active apparmor.service").strip()
             assert state == "active", f"apparmor.service is not active: {state!r}"
-
-        with subtest("dots-claude-desktop is loaded and enforcing"):
-            aa = json.loads(machine.succeed("aa-status --json"))
-            mode = aa["profiles"].get("dots-claude-desktop")
-            assert mode == "enforce", (
-                f"dots-claude-desktop is {mode!r}, expected 'enforce' -- "
-                "nix/modules/system/apparmor.nix moved it there in 080c8c8 "
-                "because claude-desktop has no Flathub package and is one "
-                "of only two native GUI holdouts left unconfined."
-            )
-
-        with subtest("dots-haveno is loaded, in the state the source actually ships"):
-            # See this file's own header ("Assertion 3's honest shape") for
-            # why this is "complain", not the "enforcing" the design
-            # contract's prose names: nix/modules/system/apparmor.nix's own
-            # comment on dots-haveno explains that its bwrap wrapper
-            # crosses a mount-namespace boundary a store-path-attached
-            # profile cannot mediate, and the design contract's wording
-            # predates that finding.
-            mode = aa["profiles"].get("dots-haveno")
-            assert mode == "complain", (
-                f"dots-haveno is {mode!r}, expected the documented "
-                "'complain' -- if this profile's state changed, re-check "
-                "whether nix/modules/system/apparmor.nix's own comment on "
-                "why haveno cannot be safely enforced changed with it."
-            )
-
-        with subtest("a real process runs confined under dots-claude-desktop (best effort)"):
-            # aa-status only lists a PID here while some process is
-            # actually executing under this exact attach path -- the
-            # profile being loaded and enforcing (asserted above) says
-            # nothing about whether anything alive right now is being
-            # mediated by it. claude-desktop is a full Electron binary
-            # with no display in this VM, so it execs and dies on its own;
-            # the only way to observe it mid-flight is to race a
-            # background launch against aa-status, retrying because a
-            # single sample can easily land after the process has already
-            # exited.
-            #
-            # This exact loop has never been watched run in a live VM
-            # before this file was written: this repo's heavy VM gates run
-            # once, at a dedicated verification stage, rather than once
-            # per implementer (decision ledger R31), so there was no
-            # opportunity to rehearse the race and tune it. Rather than
-            # gate the whole check on a race nobody has observed succeed —
-            # or silently drop the assertion the contract actually names —
-            # this samples it for real and reports plainly what it saw,
-            # printed here so it shows up in this test's own console
-            # output for whoever runs it first.
-            claude = machine.succeed(
-                "find /nix/store -maxdepth 2 -iname '*-claude-desktop-*' -print -quit"
-            ).strip()
-            binpath = f"{claude}/bin/claude-desktop"
-            seen_pid = None
-            attempts = 20
-            for attempt in range(attempts):
-                machine.execute(
-                    f"({binpath} --no-sandbox --headless "
-                    f">/tmp/claude-{attempt}.out 2>&1 &) "
-                )
-                aa_live = json.loads(machine.succeed("aa-status --json"))
-                for _exe, entries in aa_live.get("processes", {}).items():
-                    for entry in entries:
-                        if entry.get("profile") == "dots-claude-desktop":
-                            seen_pid = entry.get("pid")
-                            break
-                    if seen_pid:
-                        break
-                if seen_pid:
-                    break
-            if seen_pid is None:
-                print(
-                    "dots-claude-desktop: no live confined process observed "
-                    f"across {attempts} spawn attempts -- the enforce-mode "
-                    "assertion above still holds, but this run does not "
-                    "prove a real exec was mediated. Not failing the check "
-                    "on an unrehearsed race; see this test's own comment."
-                )
-            else:
-                print(f"dots-claude-desktop: observed a live confined pid {seen_pid!r}")
       '';
     };
 in
 {
   flatpak-overrides = overridesCheck;
+  flatpak-remotes = remotesCheck;
   flatpak = apparmorCheck;
 }

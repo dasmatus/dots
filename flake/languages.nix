@@ -48,8 +48,7 @@
 
   # Enabled implicitly by languages.rust (it wants `cc` for linking); stated
   # outright because this repo installs the C toolchain on its own account —
-  # clangd is what nix/home/ai/claude.nix's clangd-lsp plugin spawns by bare
-  # name, and what both editors are configured against.
+  # clangd is what both editors are configured against, spawned by bare name.
   languages.c.enable = true;
   languages.cplusplus.enable = true;
 

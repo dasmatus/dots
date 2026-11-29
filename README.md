@@ -99,7 +99,9 @@ what each app became and what got dropped on the way.
 Three things worth knowing:
 
 - GNOME core apps (Calculator, Maps, Text Editor and the rest) come from
-  `services.gnome.core-apps` again, not from a verified Flathub subset.
+  `services.gnome.core-apps`, not from the declarative Flatpaks in
+  `nix/home/base/flatpaks.nix`. Those all resolve from the full, unfiltered
+  Flathub remote; there is no verified-only subset in the managed install.
 - Haveno ships no nixpkgs package, so `pkgs.nix` wraps the release AppImage and
   cross-checks its sha256 against the release's `1.8.0-reto.hashes` file, the
   way the old flatpak bundle pin did.
@@ -144,6 +146,30 @@ Three things worth knowing:
   and seeds a thin Papirus-Tint theme that re-points its folder icons at
   the matching prebuilt colour variant by symlink, no separate TUI or
   systemd timer involved.
+
+## AI tooling
+
+Two GUI apps and two CLIs share one config surface:
+
+- **OpenChamber** (`nix/home/ai/openchamber.nix`) is the desktop front end over
+  an OpenCode 2 server. It has no plugin loader of its own, so skills,
+  subagents and MCP servers all come from `nix/home/ai/opencode.nix`:
+  `~/.config/opencode/opencode.json` points at this repo's real `skills/`
+  tree, and the five `plugins/dots-skills/agents/*.md` are ported into
+  `~/.config/opencode/agents/` as OpenCode subagents (bare skill IDs,
+  `provider/model`, `mode: subagent`).
+- **Unsloth Desktop** (`nix/home/ai/unsloth-desktop.nix`) comes from the pinned
+  nixpkgs package. The same `skills/` tree is symlinked per skill into
+  `~/.agents/skills/`, where Unsloth discovers `SKILL.md` files. Symlinks
+  rather than `UNSLOTH_STUDIO_SKILLS_HOME` because the env var has to reach
+  the GUI's backend process.
+- **OpenCode** (`oc`, a session-remembering front in `scripts/oc`) and
+  **Codex** (`nix/home/ai/codex.nix`) are the terminal harnesses. Both share
+  the SearXNG and computer-use-linux MCP bridges.
+
+Claude Code and the system Ollama service are gone: the install-answer flags
+are now `aiOpenChamber`, `aiCodex`, `aiOpencode` and `aiUnslothDesktop`, and
+there is no model list or `/var/lib/ollama` persistence to carry.
 
 ## Testing
 
