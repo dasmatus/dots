@@ -9,7 +9,7 @@ version: 2
 updates:
   - package-ecosystem: "cargo"
     directories:
-      - "/rust/dots-secreport"
+      - "/rust/dots-release-proxy"
       - "/rust/installer-tui"
       - "/rust/settings-global"
     schedule:

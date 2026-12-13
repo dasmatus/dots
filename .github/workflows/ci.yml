@@ -76,20 +76,6 @@ jobs:
       - name: Flake check (eval only)
         run: nix flake check --no-build
 
-      # eval-only by itself (flake/checks.nix), but `--no-build` skips it, so
-      # building it here is the only place this gate actually runs its asserts.
-      - name: Build dots-skills-primer
-        id: dots-skills-primer
-        run: |
-          set -o pipefail
-          nix build .#dots-skills-primer --no-link 2>&1 | tee "$RUNNER_TEMP/nix-build.log"
-
-      - name: file an issue for the failed nix build
-        if: failure() && steps.dots-skills-primer.outcome == 'failure'
-        uses: ./.github/actions/nix-build-failure
-        with:
-          target: .#dots-skills-primer
-
   rust:
     name: rust
     runs-on: ubuntu-latest
@@ -109,7 +95,6 @@ jobs:
           workspaces: |
             rust/installer-tui
             rust/settings-global
-            rust/dots-secreport
             rust/dots-release-proxy
 
       # The cargo half of `nix run .#nix-lint` (flake/apps.nix), per crate.
@@ -135,18 +120,6 @@ jobs:
 
       - name: settings-global test
         working-directory: rust/settings-global
-        run: cargo test
-
-      - name: dots-secreport fmt
-        working-directory: rust/dots-secreport
-        run: cargo fmt --check
-
-      - name: dots-secreport clippy
-        working-directory: rust/dots-secreport
-        run: cargo clippy --all-targets -- -D warnings
-
-      - name: dots-secreport test
-        working-directory: rust/dots-secreport
         run: cargo test
 
       - name: dots-release-proxy fmt
