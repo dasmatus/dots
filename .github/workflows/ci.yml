@@ -26,6 +26,8 @@ jobs:
 
       - name: Set up Nix cache
         uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
 
       - name: Nix version
         run: nix --version
@@ -88,6 +90,8 @@ jobs:
 
       - name: Set up Nix cache
         uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
@@ -171,6 +175,8 @@ jobs:
 
       - name: Set up Nix cache
         uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
 
       # The aipage import-from-derivation nix-eval documents.
       - name: Realize the aipage source
@@ -254,6 +260,8 @@ jobs:
 
       - name: Set up Nix cache
         uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
 
       # GitHub's ubuntu runners support nested KVM, which the NixOS test
       # driver needs to boot the ISO at any usable speed.

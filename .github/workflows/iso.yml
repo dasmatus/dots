@@ -129,6 +129,8 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@v23
 
       - uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
 
       # The same IFD trap ci.yml's nix-eval job documents: evaluating any
       # system that embeds aipage reads a file out of the aipage source FOD,

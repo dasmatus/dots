@@ -95,6 +95,8 @@ jobs:
 
       - if: steps.skip.outputs.skip != 'true'
         uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
 
       # The aipage import-from-derivation iso.yml and ci.yml document.
       - name: Realize the aipage source
