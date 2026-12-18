@@ -54,7 +54,7 @@ jobs:
       - name: cargo update
         run: |
           set -euo pipefail
-          for crate in rust/installer-tui rust/settings-global rust/dots-secreport; do
+          for crate in rust/installer-tui rust/settings-global rust/dots-release-proxy; do
             (cd "$crate" && cargo update 2>&1 | tee -a ../../cargo-update.log)
           done
 
@@ -83,7 +83,7 @@ jobs:
             echo "## Summary"
             echo
             echo "Weekly refresh of \`flake.lock\` and the Cargo lockfiles of \`rust/installer-tui\`,"
-            echo "\`rust/settings-global\` and \`rust/dots-secreport\`."
+            echo "\`rust/settings-global\` and \`rust/dots-release-proxy\`."
             echo
             if [ "$EVAL_STATUS" = 0 ]; then
               echo "\`nix flake check --no-build\` passed on the updated lock."
