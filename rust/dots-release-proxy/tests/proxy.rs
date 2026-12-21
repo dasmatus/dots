@@ -201,6 +201,7 @@ fn serves_merged_sums_and_joined_parts() {
         let mut out = String::new();
         get(path)
             .expect("a 200")
+            .into_body()
             .into_reader()
             .read_to_string(&mut out)
             .expect("a body");
@@ -212,9 +213,16 @@ fn serves_merged_sums_and_joined_parts() {
         format!("{A}  full_2026.43.iso\n{A}  lean_2026.43.iso\n{B}  full_2026.42.iso\n")
     );
     let joined = get("/updates/weekly/x86_64/full_2026.43.iso").expect("a 200");
-    assert_eq!(joined.header("content-length"), Some("7"));
+    assert_eq!(
+        joined
+            .headers()
+            .get("content-length")
+            .and_then(|value| value.to_str().ok()),
+        Some("7")
+    );
     let mut bytes = String::new();
     joined
+        .into_body()
         .into_reader()
         .read_to_string(&mut bytes)
         .expect("a body");
@@ -223,7 +231,7 @@ fn serves_merged_sums_and_joined_parts() {
     assert_eq!(body("/updates/weekly/x86_64/lean_2026.43.iso"), "hi");
 
     let missing =
-        |path: &str| matches!(get(path).map_err(|e| *e), Err(ureq::Error::Status(404, _)));
+        |path: &str| matches!(get(path).map_err(|e| *e), Err(ureq::Error::StatusCode(404)));
     assert!(missing("/updates/weekly/x86_64/full_2026.42.iso"));
     assert!(missing("/updates/nightly/x86_64/SHA256SUMS"));
     assert!(missing("/updates/stable/x86_64/SHA256SUMS"));

@@ -225,15 +225,16 @@ impl State {
         let mut request = self
             .agent
             .get(&url)
-            .set("accept", "application/vnd.github+json")
-            .set("user-agent", "dots-release-proxy");
+            .header("accept", "application/vnd.github+json")
+            .header("user-agent", "dots-release-proxy");
         if let Some(token) = &self.config.token {
-            request = request.set("authorization", &format!("Bearer {token}"));
+            request = request.header("authorization", &format!("Bearer {token}"));
         }
         let releases: Vec<Release> = request
             .call()
             .map_err(|e| format!("releases: {e}"))?
-            .into_json()
+            .into_body()
+            .read_json()
             .map_err(|e| format!("releases: {e}"))?;
         let releases = Arc::new(releases);
         *cache = Some((Instant::now(), Arc::clone(&releases)));
@@ -243,9 +244,11 @@ impl State {
     fn open(&self, url: &str) -> io::Result<Box<dyn Read + Send + Sync>> {
         self.agent
             .get(url)
-            .set("user-agent", "dots-release-proxy")
+            .header("user-agent", "dots-release-proxy")
             .call()
-            .map(ureq::Response::into_reader)
+            .map(|response| -> Box<dyn Read + Send + Sync> {
+                Box::new(response.into_body().into_reader())
+            })
             .map_err(|e| io::Error::other(format!("{url}: {e}")))
     }
 }
@@ -367,10 +370,11 @@ fn answer(state: &Arc<State>, method: &tiny_http::Method, url: &str) -> Reply {
 /// Answer requests on `server` until it is dropped, one thread each.
 pub fn serve(server: &tiny_http::Server, config: Config) {
     let state = Arc::new(State {
-        agent: ureq::AgentBuilder::new()
-            .timeout_connect(Duration::from_secs(30))
-            .timeout_read(Duration::from_mins(2))
-            .build(),
+        agent: ureq::Agent::config_builder()
+            .timeout_connect(Some(Duration::from_secs(30)))
+            .timeout_recv_response(Some(Duration::from_mins(2)))
+            .build()
+            .into(),
         config,
         cache: Mutex::new(None),
     });
