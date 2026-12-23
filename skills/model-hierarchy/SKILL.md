@@ -7,16 +7,15 @@ description: Use when delegating, orchestrating or spawning subagents for resear
 
 ## Context
 
-Top-tier usage is the scarce resource here,
-and every subtask handled in session spends
-it. One unverified agent costs more to redo
-than a verifier would have cost to run.
+Top-tier usage is the scarce resource here.
+Every agent re-reads context and reports
+back, so delegation has to earn its cost.
 
 ## Rules
 
-1. Delegate every subtask that can be
-   delegated. Orchestration is the one role
-   that never leaves this session.
+1. Delegate large, independent work that
+   can run in parallel. Do the rest here,
+   orchestration included.
 2. Assign the smallest tier capable of the
    task type. Capability is not the deciding
    factor, task type is.
@@ -35,45 +34,41 @@ than a verifier would have cost to run.
    with anything here.
 8. Sub-delegation moves one rung down from the
    assigned tier, never two.
-9. Every delegated task spawns a pair: a doer
-   and an independent verifier.
-10. Pair even when the task cannot be split.
-    Pairing is a floor, not a reward for size.
-11. Run the verifier at the doer's tier. One
-    rung down only for a purely mechanical
-    check.
-12. Fan-out is a separate decision stacked on
-    top of the pair, never a substitute for
-    it.
+9. Check a delegate's result in this session.
+   Do not spawn an agent to verify it.
+10. Use one agent where one will do. Fan out
+    only over parts that do not depend on
+    each other.
+11. Brief the agent fully the first time, and
+    never redo its work once it reports.
 
 ## Rationalizations to reject
 
 | Excuse | Why it fails |
 |---|---|
 | "The top tier would just do it better" | It would, and that is the budget this skill protects. Match the tier to the task type. |
-| "A verifier doubles the cost" | It costs one rung. Redoing work a single unchecked agent botched costs the whole task, at the top tier. |
-| "CLAUDE.md already covers the routing" | It names the models. It does not excuse skipping the pair or routing review to the wrong tier. |
-| "One agent per subtask unless it splits" | Splitting and pairing are different questions. Every subtask gets a verifier regardless. |
+| "CLAUDE.md already covers the routing" | It names the models. It does not excuse routing review to the wrong tier. |
+| "More agents finish sooner" | Only on independent parts. Otherwise they repeat each other's reading. |
 | "Diff review is basically reading" | Review is its own task type and it routes to the large tier. |
-| "This task is too small to delegate" | Then it is small enough for the smallest tier. |
+| "A small task still fits the smallest tier" | Briefing the agent costs more than a handful of tool calls here. |
 
 ## Target audience
 
-- **fucking don't care**: does every subtask
-  in the orchestrating session.
+- **fucking don't care**: spawns an agent for
+  every subtask.
 - **don't care**: delegates, always to the
   biggest tier available.
 - **care**: matches tier to task type.
-- **really care**: matches tiers and pairs
-  every doer with a verifier.
+- **really care**: matches tiers and
+  delegates only what pays off.
 - **Matus**: the last two, and watches the
   weekly limit.
 
 ## Post-run checklist
 
-- [ ] Every delegable subtask delegated?
+- [ ] Only large, independent work delegated?
 - [ ] Tier matched to task type, not to
       difficulty?
 - [ ] Review routed to the large tier?
-- [ ] Every doer paired with a verifier?
+- [ ] Every result checked in session?
 - [ ] Orchestration kept in session?

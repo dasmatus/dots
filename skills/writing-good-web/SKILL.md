@@ -27,7 +27,7 @@ below moves it back.
    TypeScript. Never plain JavaScript.
 5. Route the Rust side to writing-good-rs
    and any `.ts` or `.tsx` to
-   pstack:typescript-best-practices.
+   typescript-best-practices.
 6. Keep boundary crossings coarse. A
    per-item call into wasm spends more on
    marshalling than the work it saves.
@@ -44,7 +44,7 @@ below moves it back.
     succeeded is not a page that works.
 11. Use semantic elements and keep every
     control reachable by keyboard.
-12. Run pstack:unslop over user-facing copy,
+12. Run unslop over user-facing copy,
     never over the source.
 
 ## Rationalizations to reject

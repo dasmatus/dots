@@ -10,15 +10,16 @@ description: Use when an implementation plan has just been approved, when leavin
 A plan gets approved and the easy move is
 editing its files right here, which drops
 isolation and review. This skill makes
-subagent-driven-development the default.
+subagent-driven-development the default for
+plans with several independent tasks.
 
 ## Rules
 
-1. At each trigger above, invoke
-   superpowers:subagent-driven-development.
-   It is the default, not an option.
-2. Editing the plan's files here is the
-   exception. Ledger the reason first.
+1. When an approved plan has several large,
+   independent tasks, invoke
+   superpowers-plus:subagent-driven-development.
+2. Do a small or tightly coupled plan here,
+   without subagents.
 3. Dispatch a fresh subagent per task;
    none inherits this session's history.
 4. Hand off work as file paths; pasted
@@ -29,8 +30,9 @@ subagent-driven-development the default.
 6. A dispatched agent never dispatches
    its own reviewer; review comes from
    this session, after the report lands.
-7. Review every task before moving on;
-   run one whole-branch review at the end.
+7. Check each report against its task before
+   moving on; run one whole-branch review
+   at the end.
 8. Keep a ledger file; todos do not
    survive compaction. After one, trust
    the ledger and `git log` over memory.
@@ -49,31 +51,29 @@ subagent-driven-development the default.
 
 | Excuse | Why it fails |
 |---|---|
-| "The plan is small, I'll just edit it here" | Size was never the trigger; an approved plan is. |
+| "The plan was approved, so it needs subagents" | Approval is not the trigger. Several large, independent tasks are. |
 | "Todos already track where I am" | Todos do not survive compaction. The ledger does. |
 | "Two implementers finish twice as fast" | They collide on the one worktree. The next dispatch waits for the last commit. |
 | "I'll paste the diff so it's visible" | Pasted text lives in context for the rest of the session. Hand over a path instead. |
 | "Asking is safer than ruling" | A running plan does not wait. Rule on it, ledger the ruling, keep going. |
-| "This edit counts as the exception" | The exception is the plan's own files for a recorded reason, not convenience. No ledger line, no exception. |
 
 ## Target audience
 
-- **fucking don't care**: edits the
-  plan's files here and calls it done.
+- **fucking don't care**: dispatches an
+  agent for a two-line plan.
 - **don't care**: dispatches once, then
   finishes the rest here anyway.
-- **care**: dispatches every task, no ledger.
-- **really care**: dispatches, ledgers
-  every ruling, reviews every task.
+- **care**: dispatches the big tasks, no ledger.
+- **really care**: dispatches those, ledgers
+  every ruling, checks every report.
 - **Matus**: the last two, and reads the
   ledger before trusting memory.
 
 ## Post-run checklist
 
-- [ ] subagent-driven-development invoked
-      before task one?
-- [ ] Every in-session edit ledgered?
+- [ ] Were the tasks large and independent
+      enough to dispatch?
 - [ ] One fresh subagent per task, one
       implementer per worktree?
-- [ ] A review per task, plus one final?
+- [ ] Every report checked, one final review?
 - [ ] Ledger names every ruling made?

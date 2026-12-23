@@ -51,7 +51,7 @@ and routing.
 | C or C++ source | writing-good-cpp |
 | C or C++ builds and flags | c-compiler-preference |
 | Anything targeting a browser | writing-good-web |
-| Any `.ts` or `.tsx` | pstack:typescript-best-practices |
+| Any `.ts` or `.tsx` | typescript-best-practices |
 
 ## Rationalizations to reject
 

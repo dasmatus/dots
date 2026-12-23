@@ -25,8 +25,8 @@ would say out loud.
    lists triggers, not the topic.
 4. Context is two sentences. Say why the
    skill exists, then stop.
-5. Rules are numbered, imperative, and
-   there are at least ten.
+5. Rules are numbered and imperative. Write
+   as many as the skill needs, no filler.
 6. Add a rationalization table whenever an
    agent could argue its way past a rule.
 7. Add a target-audience section modelled
@@ -72,7 +72,7 @@ would say out loud.
 - [ ] Under 80 lines, prose under 50
       columns?
 - [ ] Does `description` say when, not what?
-- [ ] Ten rules or more?
+- [ ] Every rule changes what gets done?
 - [ ] Did unslop run over the whole file?
 - [ ] Loaded in a fresh session and fired on
       the trigger it claims?

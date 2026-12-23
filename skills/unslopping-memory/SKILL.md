@@ -14,7 +14,7 @@ tells before the next session reads it back.
 
 ## Rules
 
-1. Load `pstack:unslop` before editing. Do
+1. Load `unslop` before editing. Do
    not paraphrase its rules from memory.
 2. Work targets in order: the memory file
    just written, the project `CLAUDE.md`,
@@ -65,7 +65,7 @@ tells before the next session reads it back.
 
 ## Post-run checklist
 
-- [ ] Did `pstack:unslop` run over every
+- [ ] Did `unslop` run over every
       edited file?
 - [ ] Repo `CLAUDE.md` still under 79
       lines, closing line still last?

@@ -1,6 +1,6 @@
 ---
 name: brainstorming-addon
-description: Use when a plan is being drafted, revised or about to be shown inside plan mode, meaning right after the user's first answer, again while planning, and once more before the final plan reaches the screen.
+description: Use when a plan is being drafted, revised or about to be shown inside plan mode, meaning before the final plan reaches the screen.
 ---
 
 # Brainstorming addon
@@ -8,16 +8,15 @@ description: Use when a plan is being drafted, revised or about to be shown insi
 ## Context
 
 Every plan Plan Mode writes on its own makes
-me want to retch. This bolts three passes
+me want to retch. This bolts a SWOT pass
 onto it so the plan earns its length.
 
 ## Rules
 
-1. SWOT the plan three times: right after
-   the user's input, again mid-planning,
-   and once before showing the final draft.
-2. Write each SWOT down. A SWOT held in
-   your head was never done.
+1. SWOT the finished draft once, before
+   showing it.
+2. Put what the SWOT found into the plan's
+   steps and risks.
 3. Weaknesses and threats come first. The
    strengths half is the easy half.
 4. A threat with no mitigation stays in the
@@ -39,7 +38,7 @@ onto it so the plan earns its length.
 
 | Excuse | Why it fails |
 |---|---|
-| "One SWOT is enough" | The first one is written before the plan exists. It cannot judge it. |
+| "I did the SWOT before drafting" | It cannot judge a plan that did not exist yet. |
 | "The plan is short, skip unslop" | Short slop is still slop, and it is what the user reads. |
 | "80 lines is too tight for this feature" | Then the feature is more than one plan. Split it. |
 | "Verification is obvious" | If it were, writing it down would cost one line. |
@@ -58,7 +57,7 @@ onto it so the plan earns its length.
 
 ## Post-run checklist
 
-- [ ] Three SWOTs written down?
+- [ ] Final draft SWOTed, findings in it?
 - [ ] Under 80 lines, under 80 columns?
 - [ ] Did unslop run over the plan file?
 - [ ] Does every step name a file and a way

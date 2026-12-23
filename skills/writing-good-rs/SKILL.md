@@ -42,7 +42,7 @@ anything under `rust/`.
 10. Benchmark before calling anything fast:
     `hyperfine` end to end for a binary,
     `criterion` or `divan` for a library.
-11. Run pstack:unslop over commit messages, doc
+11. Run unslop over commit messages, doc
     comments and README prose, never over the
     Rust source.
 

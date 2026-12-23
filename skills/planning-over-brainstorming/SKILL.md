@@ -16,7 +16,7 @@ is exactly what a plan takes as input.
 
 1. When creative work starts, enter plan
    mode before anything else.
-2. Invoke `superpowers:brainstorming` inside
+2. Invoke `superpowers-plus:brainstorming` inside
    plan mode, never from normal mode.
 3. Write the plan only once brainstorming
    has produced requirements.
