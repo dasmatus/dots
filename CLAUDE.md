@@ -34,9 +34,9 @@ Codeberg
 
 # Subagents
 
-Always use Sonnet for delegation and Fable for planning. Only use the default model for orchestration. When Ultracode is enabled, always use workflows.
+Work directly by default. Delegate only large, independent, parallelizable work, such as a wide multi-file investigation. Do not use subagents for something you can finish in a handful of tool calls, or to review or double-check your own work.
 
-Sonnet subagents are always allowed to delegate the work to Haiku for maximum efficiency. Same with the Fable planning agent, it is also allowed to delegate the work to Opus. Though Claude Fable is allowed to be used when planning when any other model than Fable is selected via `/model`.
+When you do delegate, use Sonnet, which may pass work on to Haiku. Use Fable for planning, whichever model is selected with `/model`; it may delegate to Opus. When Ultracode is enabled, use workflows.
 
 # Tests
 
