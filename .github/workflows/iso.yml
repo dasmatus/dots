@@ -64,7 +64,8 @@ jobs:
     outputs:
       skip: ${{ steps.check.outputs.skip }}
     steps:
-      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
+      - name: Install ORAS and jq
+        run: nix profile add nixpkgs#oras nixpkgs#jq
 
       - name: Compare GHCR's main image with this commit
         id: check

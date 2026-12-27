@@ -14,20 +14,13 @@ jobs:
   nix-eval:
     name: nix-eval
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     permissions:
       contents: read
       issues: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v23
-
-      - name: Set up Nix cache
-        uses: DeterminateSystems/magic-nix-cache-action@v15
-        with:
-          use-flakehub: false
 
       - name: Nix version
         run: nix --version
@@ -81,17 +74,10 @@ jobs:
   rust:
     name: rust
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v23
-
-      - name: Set up Nix cache
-        uses: DeterminateSystems/magic-nix-cache-action@v15
-        with:
-          use-flakehub: false
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2

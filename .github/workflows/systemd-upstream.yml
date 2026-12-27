@@ -30,8 +30,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-
-      - uses: DeterminateSystems/nix-installer-action@v23
+      - name: Install GitHub CLI and jq
+        run: nix profile add nixpkgs#gh nixpkgs#jq
 
       - name: Compare the pin with upstream
         id: check
