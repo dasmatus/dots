@@ -79,6 +79,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Install Rust toolchain
+        run: nix profile add nixpkgs#rustc nixpkgs#cargo nixpkgs#rustfmt nixpkgs#clippy nixpkgs#gcc
+
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
