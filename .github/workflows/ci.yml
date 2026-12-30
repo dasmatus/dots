@@ -65,6 +65,14 @@ jobs:
         with:
           target: .#aipage-firefox.aipageSrc
 
+      # The same trap once more, for the dev shell: devenv builds its patched
+      # nixpkgs source (devenv-nixpkgs-patched) during evaluation, which
+      # `--no-build` refuses, so the devShells check aborts with
+      #   error: path '/nix/store/<...>-source.drv' is not valid
+      # A plain eval of the shell is allowed to build it.
+      - name: Realize the dev shell's patched nixpkgs
+        run: nix eval .#devShells.x86_64-linux.default.drvPath
+
       # The eval lane of `nix run .#nix-lint`: every checks.x86_64-linux.*
       # entry is evaluated (assertions included), without building the VM
       # tests — those live in the separate vm-boot lane below.
