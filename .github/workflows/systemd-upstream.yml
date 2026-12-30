@@ -27,6 +27,7 @@ jobs:
   check:
     name: "bot: upstream systemd check"
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7

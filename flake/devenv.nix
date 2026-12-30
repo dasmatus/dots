@@ -105,9 +105,9 @@ in
   git-hooks.hooks = {
     rustfmt.enable = true;
     clippy.enable = true;
-    # nixfmt-rfc-style is what `formatter` in flake.nix uses (pkgs.nixfmt-tree
+    # nixfmt is what `formatter` in flake.nix uses (pkgs.nixfmt-tree
     # wraps it), so the hook and `nix fmt` cannot disagree.
-    nixfmt-rfc-style.enable = true;
+    nixfmt.enable = true;
   };
 
   # Switch to fish only for an interactive `nix develop`, detected by the bash

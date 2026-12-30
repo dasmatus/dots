@@ -38,6 +38,7 @@ jobs:
     # A failed or cancelled iso run published nothing new, but the site is
     # rebuilt from GHCR either way, so it is still correct to deploy.
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 10
     permissions:
       contents: read
