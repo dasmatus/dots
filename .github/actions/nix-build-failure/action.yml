@@ -32,6 +32,9 @@ runs:
         SHA: ${{ github.sha }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
+        # The common container has Nix but no GitHub CLI; the bare runner has both.
+        command -v gh >/dev/null || nix profile add nixpkgs#gh
+
         log="${LOG_FILE:-${RUNNER_TEMP}/nix-build.log}"
 
         title="${ISSUE_TITLE//\{ref\}/${REF}}"
