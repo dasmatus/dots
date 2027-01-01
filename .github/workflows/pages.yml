@@ -47,8 +47,8 @@ jobs:
       - uses: actions/checkout@v7
       - id: pages
         uses: actions/configure-pages@v6
-      - name: Install ORAS
-        run: nix profile add nixpkgs#oras
+      - name: Install ORAS and jq
+        run: nix profile add nixpkgs#oras nixpkgs#jq
       - name: Write the site
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,6 +69,7 @@ jobs:
     name: "pages: deploy"
     needs: build
     runs-on: ubuntu-latest
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 10
     permissions:
       pages: write
